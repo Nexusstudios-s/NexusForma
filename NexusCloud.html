@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Nexus Cloud — Panel de sitios</title>
+  <meta name="description" content="Sube y publica webs HTML, CSS y JavaScript de Nexus Cloud.">
+  <link rel="icon" href="/assets/NXF.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/nexus-cloud-panel.css?v=20261110-premium-v4">
+</head>
+<body class="nx-cloud-checking">
+  <div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
+  <section id="nxCloudGate" class="nx-cloud-gate" role="status" aria-live="polite">
+      <div class="nx-cloud-gate-card"><span class="nx-cloud-gate-symbol">☁</span><span class="nx-cloud-gate-kicker">NEXUS STUDIOS · CLOUD</span><h1 id="nxCloudGateTitle">Verificando tu acceso</h1>
+      <p id="nxCloudGateText">Consultando los permisos de tu cuenta...</p>
+      <div class="nx-cloud-gate-actions"><a href="/#cloud" class="nx-cloud-gate-primary">Ir a Nexus Forma y solicitar acceso ↗</a><button id="nxCloudGateRetry" type="button">Volver a comprobar</button></div>
+      <small>Premium vigente: acceso directo · Gratis: comprobante aprobado · Pro y Estudio: sin acceso</small></div>
+    </section>
+  <div class="app">
+    <aside class="sidebar" aria-label="Nexus Cloud navegación">
+      <a class="logo" href="/" aria-label="Volver a Nexus Forma"><span class="mark">N</span><span><strong>Nexus</strong><small>Cloud / Sites</small></span></a>
+      <div class="side-caption">TU ESPACIO</div>
+      <a class="side-item active" href="#sitios"><span>▦</span> Mis páginas</a>
+      <a class="side-item" href="#publicar"><span>⬆</span> Publicación</a>
+      <a class="side-item" href="#guia"><span>◈</span> Guía rápida</a>
+      <div class="aside-bottom"><span class="safe-icon">✳</span><strong>Static Hosting</strong><small>Archivos HTML, CSS y JS. Protección de proyectos y dominio HTTPS.</small><a href="/">← Volver a Nexus Forma</a></div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="breadcrumb">Nexus Forma <span>/</span> Nexus Cloud <span>/</span> <strong>Panel</strong></div><div class="top-right"><span id="cloudHealth" class="health"><i></i> Comprobando conexión</span><a class="top-link" href="/">Inicio ↗</a></div></header>
+      <section class="hero"><div class="hero-content"><div class="eyebrow">NEXUS STUDIOS <span>·</span> DEVELOPER CLOUD</div><h1>Tu próxima web,<br><em>en la nube.</em></h1><p>Publica sitios estáticos directamente desde Nexus Forma. Selecciona un proyecto aprobado, sube sus archivos y obtén tu enlace HTTPS.</p><div class="hero-tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Cloudflare Pages</span></div></div><div class="hero-art" aria-hidden="true"><div class="art-ring r1"></div><div class="art-ring r2"></div><div class="art-cloud">☁</div><div class="art-spark s1">✦</div><div class="art-spark s2">✧</div></div></section>
+      <div id="globalNotice" class="notice" role="status" aria-live="polite">Inicia sesión para cargar los proyectos asociados a tu cuenta.</div>
+      <div class="stats"><div class="stat"><span>Proyectos web</span><strong id="statSites">—</strong><small>Asociados a tu cuenta</small></div><div class="stat"><span>Publicados</span><strong id="statLive">—</strong><small>Con enlace Pages</small></div><div class="stat"><span>Conexión HTTPS</span><strong>443</strong><small>Puerto estándar compartido</small></div></div>
+      <section id="sitios" class="section"><div class="section-title"><div><span>01 / TUS PROYECTOS</span><h2>Mis páginas web</h2><p>Solo aparecen proyectos web aprobados o pruebas del administrador.</p></div><div class="button-row"><button type="button" id="refresh" class="btn ghost">↻ Actualizar</button><button type="button" id="makeDemo" class="btn secondary" hidden>+ Demo admin · 7 días</button></div></div><div id="siteGrid" class="site-grid"><div class="empty-state">Inicia sesión en Nexus Forma para ver tus sitios.</div></div></section>
+      <section id="publicar" class="section publish-section"><div class="section-title"><div><span>02 / DESPLIEGUE</span><h2>Sube una nueva versión</h2><p>Al publicar reemplazas los archivos de la versión anterior del sitio seleccionado.</p></div><span class="step-pill">Publicación bajo demanda</span></div><div class="publish-grid"><div class="publish-card"><label class="form-label" for="projectSelect">Selecciona tu proyecto</label><select id="projectSelect"><option value="">Selecciona una web aprobada…</option></select><div class="upload-drop" id="dropArea" tabindex="0" role="button" aria-label="Seleccionar archivos o ZIP"><span class="upload-icon">⇧</span><strong>Arrastra los archivos aquí</strong><p>ZIP completo, o varios HTML, CSS, JS e imágenes.</p><div class="upload-buttons"><button type="button" class="btn secondary" id="chooseFiles">Elegir archivos</button><button type="button" class="btn ghost" id="chooseZip">Subir ZIP</button></div><small>Hasta 8 MB por carga. Un <code>index.html</code> debe estar en la raíz.</small></div><input id="filesInput" type="file" multiple hidden accept=".html,.htm,.css,.js,.mjs,.json,.txt,.xml,.svg,.png,.jpg,.jpeg,.gif,.webp,.ico,.woff,.woff2,.ttf,.otf,.map,.avif,.zip"><input id="zipInput" type="file" hidden accept=".zip,application/zip"><div id="selectedFiles" class="selected">Aún no has seleccionado archivos.</div><div class="actions"><button type="button" id="uploadBtn" class="btn secondary" disabled>1. Guardar archivos</button><button type="button" id="deployBtn" class="btn primary" disabled>2. Publicar web ↗</button></div><div id="deployStatus" class="message" role="status" aria-live="polite"></div></div><div class="right-info"><div class="side-note"><div class="note-icon">↗</div><strong>Tu web, su propia URL</strong><p>Tras publicar se creará una dirección <code>nombre.pages.dev</code>. Podrás abrirla y compartirla.</p></div><div class="side-note"><div class="note-icon">🔒</div><strong>Clave privada, no pública</strong><p>El token de Cloudflare vive solo en <code>.env</code> del servidor. Los clientes nunca lo reciben.</p></div><div class="side-note"><div class="note-icon">443</div><strong>Sin IP ni puerto dedicados</strong><p>La IP pública es compartida por Cloudflare. El acceso HTTP seguro usa el puerto estándar <b>443</b>.</p></div></div></div></section>
+      <section id="guia" class="section"><div class="section-title"><div><span>03 / INSTRUCCIONES</span><h2>Publica en 4 pasos</h2></div></div><div class="guide-grid"><div class="guide"><span>01</span><strong>Activa tu plan</strong><p>Premium o membresía Cloud + plan Web aprobado por administración.</p></div><div class="guide"><span>02</span><strong>Prepara la web</strong><p>Incluye un <code>index.html</code> principal, CSS, JS, imágenes y archivos estáticos.</p></div><div class="guide"><span>03</span><strong>Sube y guarda</strong><p>Elige tu proyecto y sube un ZIP o varios archivos desde este panel.</p></div><div class="guide"><span>04</span><strong>Publica y comparte</strong><p>Haz clic en Publicar. Se actualizará la web sin alterar la página principal de Nexus Forma.</p></div></div><div class="info-banner"><strong>¿Y PHP o Minecraft?</strong> Cloudflare Pages no ejecuta PHP tradicional, bots de Discord ni Minecraft. Esos servicios siguen en preparación hasta disponer de recursos de hosting independientes. <a href="/">Ver planes en Nexus Forma ↗</a></div></section>
+      <footer>© 2026 Nexus Studios · Nexus Cloud <span>Desarrollado para publicar contenido estático de forma controlada.</span></footer>
+    </main>
+  </div>
+  <script type="module" src="/js/nexus-cloud-panel.js?v=20261110-premium-v4"></script>
+  <script type="module" src="js/security.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+
+
+
+read -s -p "Clave nueva de OpenRouter: " OPENROUTER_API_KEY
+printf '\n'
+export OPENROUTER_API_KEY
+PORT=8001 python3 server.py
+
+

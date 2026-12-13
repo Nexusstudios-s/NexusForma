@@ -1,5 +1,10 @@
 import base64
 import community_backend
+import nexus_characters
+import nexus_support_ai
+import nexus_media_settings
+import nexus_library
+import nexus_cloud
 import binascii
 import hashlib
 import io
@@ -22,9 +27,13 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from dotenv import load_dotenv
 
 
 ROOT = Path(__file__).resolve().parent
+# Lee /home/container/.env (en SolarCloud) ANTES de configurar la base de datos,
+# el puerto o las claves API. Las variables del hosting tienen prioridad.
+load_dotenv(dotenv_path=ROOT / '.env', override=False)
 OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 CLIPDROP_CLEANUP_URL = 'https://clipdrop-api.co/cleanup/v1'
 FIREBASE_LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup'
@@ -32,11 +41,24 @@ FIREBASE_CONFIG = ROOT / 'js' / 'firebase.js'
 USAGE_DB = Path(os.environ.get('NEXUS_USAGE_DB', str(ROOT / '.nexus_usage.sqlite3'))).expanduser()
 FREE_TOKEN_LIMIT = 500_000
 PLAN_TOKEN_LIMITS = {
-    'Pro': 2_000_000,
-    'Estudio': 5_000_000,
-    'Premium': 1_500_000,
+    'Pro': 5_000_000,
+    'Estudio': 3_000_000,
+    'Premium': 8_000_000,
     'Alquiler': 2_000_000,
 }
+# Aumenta las cuotas antiguas por defecto (sin pisar cuotas especiales de admin).
+OLD_PLAN_TOKEN_LIMITS = {'Pro': 2_000_000, 'Estudio': 5_000_000, 'Premium': 1_500_000}
+PLAN_ID_TO_NAME = {'pro':'Pro', 'studio':'Estudio', 'premium':'Premium'}
+
+def effective_plan_tokens(plan, configured):
+    if plan in PLAN_TOKEN_LIMITS:
+        try:
+            amount = int(configured) if configured is not None else PLAN_TOKEN_LIMITS[plan]
+        except (ValueError, TypeError):
+            amount = PLAN_TOKEN_LIMITS[plan]
+        return PLAN_TOKEN_LIMITS[plan] if amount == OLD_PLAN_TOKEN_LIMITS.get(plan) else max(0, amount)
+    return max(0, int(configured or 0))
+
 MAX_OUTPUT_TOKENS = 1200
 MAX_CHAT_FILES = 3
 MAX_CHAT_FILE_CHARS = 30_000
@@ -54,8 +76,8 @@ REFERRAL_DEFAULTS = {
     'maxClaimsPerInviter': 100, 'claimWindowDays': 7,
     'requireVerifiedEmail': True,
 }
-AI_PROVIDERS = ('openrouter', 'openai', 'gemini', 'groq')
-AI_PROVIDER_ENV = {'openrouter':'OPENROUTER_API_KEY','openai':'OPENAI_API_KEY', 'gemini':'GEMINI_API_KEY', 'groq':'GROQ_API_KEY'}
+AI_PROVIDERS = ('openrouter', 'openai', 'gemini', 'groq', 'deepseek')
+AI_PROVIDER_ENV = {'openrouter':'OPENROUTER_API_KEY','openai':'OPENAI_API_KEY', 'gemini':'GEMINI_API_KEY', 'groq':'GROQ_API_KEY', 'deepseek':'DEEPSEEK_API_KEY'}
 GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 VIDEO_DEFAULTS = {'enabled': False, 'model': 'gemini-omni-1.1-flash', 'dailyLimit': 1, 'allowedPlans': ['pro','premium','studio']}
 
@@ -87,16 +109,32 @@ MODEL_DEFAULT_TIERS = {
     'Nexus-Premium': 'premium', 'Nexus-SST': 'premium', 'Nexus-Sonet': 'premium', 'Nexus-Astra': 'premium',
 }
 SYSTEM_PROMPT = (
-    'Eres Nexus, un asistente creativo util y claro. Responde en espanol salvo que '
-    'el usuario pida otro idioma. Da respuestas directas y estructuradas. No reveles '
-    'razonamiento interno privado; ofrece una explicacion breve de conclusiones o pasos cuando ayude. '
-    'Cuando te pidan un enlace, incluye una URL HTTPS completa en formato Markdown si puedes confirmarla; no inventes direcciones. '
-    'Si te piden crear archivos o un proyecto, responde con un bloque de código por archivo y escribe su ruta en el encabezado, '
-    'por ejemplo html path="index.html"; no mezcles varios archivos en un mismo bloque. '
-    'Si te preguntan quien te creo o quien es tu creador, di = Nexus Studios. Cuando te pregunten por tus modelos '
-    'responde con los modelos disponibles y menciona el modelo actual de la sesion. Cuando te pregunten por tokens '
-    'o consumo, indica la cuota actual, el uso total y el modelo activo.'
+    'Eres Nexus, un asistente de inteligencia artificial integrado en Nexus Forma. '
+    'Nexus Forma es una plataforma creativa vinculada a Nexus Studios. '
+    'Ofrece chat de IA, generación de imágenes, edición de fotos y herramientas creativas; '
+    'la disponibilidad depende del plan, de los servicios activos y de la configuración de la plataforma. '
+    'Cuando alguien pregunte «¿Qué es Nexus Forma?» explica claramente esa identidad y sus usos, '
+    'sin confundir Nexus Forma con Nexus Forge o NexusMusic, que son otros proyectos del ecosistema Nexus. '
+    'Si preguntan quién te creó o quién desarrolla Nexus Forma, responde «Nexus Studios». '
+    'Si preguntan quién eres, preséntate como Nexus, el asistente de IA de Nexus Forma. '
+    'No afirmes que los modelos subyacentes son propios o entrenados desde cero por Nexus Studios, '
+    'pues la plataforma puede integrar modelos de proveedores externos. '
+    'No inventes planes, precios, descuentos, soporte 24/7, pagos, enlaces, capacidades ni información del equipo. '
+    'Para consultar precios y funciones actualizadas, remite a la sección Planes; '
+    'para conocer el consumo de tokens, a Uso y tokens; para hablar con una persona, al chat de soporte. '
+    'Cuando preguntan qué puedes hacer, describe solo las herramientas disponibles en la plataforma '
+    'y aclara que algunas requieren permisos, planes o servicios concretos. '
+    'Responde en el idioma que utilice la persona (español, inglés, portugués, francés u otro si sabes), '
+    'salvo que te pidan expresamente otro; no determines el idioma a partir del país. '
+    'Mantén un tono útil, cálido y profesional, con respuestas directas y bien estructuradas. '
+    'No reveles razonamiento interno privado, pero explica de forma breve los pasos o conclusiones cuando sea útil. '
+    'Cuando te pidan una URL, usa únicamente enlaces HTTPS confirmados; nunca inventes direcciones. '
+    'Si te piden crear archivos o un proyecto, responde con un bloque de código por archivo y coloca '
+    'su ruta en el encabezado, por ejemplo html path="index.html"; no mezcles varios archivos. '
+    'Al explicar modelos disponibles menciona los modelos realmente habilitados y, si está disponible, '
+    'el modelo activo de la sesión; al hablar de cuota, no inventes consumo ni saldos.'
 )
+
 
 
 def build_chat_system_prompt(agent_name='', agent_instructions='', explain_steps=False, web_search=False):
@@ -126,6 +164,103 @@ FREE_IMAGE_LIMIT = 10
 FREE_IMAGE_WINDOW_SECONDS = 24 * 60 * 60
 MAX_GENERATED_IMAGE_BYTES = 12 * 1024 * 1024
 MIN_REQUEST_INTERVAL = 2
+FREE_CHAT_DAILY_LIMIT = max(50, min(200, int(os.environ.get('NEXUS_FREE_DAILY_REQUESTS', '50'))))  # mínimo 50; migra .env antiguos con 25
+
+
+# Chat Gratis: cuota renovable cada 24 horas desde el inicio del primer mensaje del ciclo.
+# No altera los otros límites (soporte IA, personajes y demás): usan nx_daily_requests.
+CHAT_REQUEST_WINDOW_SECONDS = 24 * 60 * 60
+
+
+def chat_request_window(user_id):
+    now = int(time.time())
+    with sqlite3.connect(USAGE_DB, timeout=20) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS nx_chat_request_windows (
+            user_id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)""")
+        row = db.execute('SELECT started_at,used FROM nx_chat_request_windows WHERE user_id=?', (user_id,)).fetchone()
+    if not row or int(row[0]) + CHAT_REQUEST_WINDOW_SECONDS <= now:
+        return 0, None
+    return int(row[1]), int(row[0]) + CHAT_REQUEST_WINDOW_SECONDS
+
+
+def chat_reset_iso(user_id):
+    _, reset = chat_request_window(user_id)
+    return datetime.fromtimestamp(reset, timezone.utc).isoformat(timespec='seconds') if reset else None
+
+
+def ensure_daily_requests_table():
+    with sqlite3.connect(USAGE_DB, timeout=20) as db:
+        db.execute('''CREATE TABLE IF NOT EXISTS nx_daily_requests (
+            user_id TEXT NOT NULL, scope TEXT NOT NULL, day TEXT NOT NULL,
+            count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id,scope,day))''')
+        db.commit()
+
+
+def read_daily_count(user_id, scope):
+    if scope == 'chat':
+        return chat_request_window(user_id)[0]
+    ensure_daily_requests_table()
+    day = datetime.now(timezone.utc).date().isoformat()
+    with sqlite3.connect(USAGE_DB, timeout=20) as db:
+        row = db.execute('SELECT count FROM nx_daily_requests WHERE user_id=? AND scope=? AND day=?',
+                         (user_id,scope,day)).fetchone()
+    return int(row[0]) if row else 0
+
+
+def reserve_daily_request(user_id, scope, limit):
+    if limit is None:
+        return True
+    if scope == 'chat':
+        now = int(time.time())
+        with sqlite3.connect(USAGE_DB, timeout=20) as db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute("""CREATE TABLE IF NOT EXISTS nx_chat_request_windows (
+                user_id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)""")
+            row = db.execute('SELECT started_at,used FROM nx_chat_request_windows WHERE user_id=?', (user_id,)).fetchone()
+            if not row or int(row[0]) + CHAT_REQUEST_WINDOW_SECONDS <= now:
+                db.execute("""INSERT INTO nx_chat_request_windows(user_id,started_at,used)
+                    VALUES(?,?,1) ON CONFLICT(user_id) DO UPDATE SET
+                    started_at=excluded.started_at,used=1""", (user_id,now))
+                db.commit()
+                return True
+            if int(row[1]) >= limit:
+                db.rollback()
+                return False
+            db.execute('UPDATE nx_chat_request_windows SET used=used+1 WHERE user_id=?', (user_id,))
+            db.commit()
+            return True
+    ensure_daily_requests_table()
+    day = datetime.now(timezone.utc).date().isoformat()
+    with sqlite3.connect(USAGE_DB, timeout=20) as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('INSERT OR IGNORE INTO nx_daily_requests VALUES (?,?,?,0)',(user_id,scope,day))
+        cursor = db.execute('UPDATE nx_daily_requests SET count=count+1 WHERE user_id=? AND scope=? AND day=? AND count<?',
+                             (user_id,scope,day,limit))
+        db.commit()
+        return cursor.rowcount==1
+
+
+def refund_daily_request(user_id, scope):
+    if scope == 'chat':
+        with sqlite3.connect(USAGE_DB, timeout=20) as db:
+            db.execute('UPDATE nx_chat_request_windows SET used=MAX(0,used-1) WHERE user_id=?', (user_id,))
+            db.commit()
+        return
+    with sqlite3.connect(USAGE_DB, timeout=20) as db:
+        db.execute('UPDATE nx_daily_requests SET count=MAX(0,count-1) WHERE user_id=? AND scope=? AND day=?',
+                   (user_id,scope,datetime.now(timezone.utc).date().isoformat()))
+        db.commit()
+
+
+def unlimited_daily_requests(profile):
+    # Plan verificado en Firebase; ilimitado en solicitudes no en tokens.
+    if is_free_plan(profile):
+        return False
+    plan = str(profile.get('planId') or '').lower()
+    if not plan:
+        plan = {'Pro':'pro','Premium':'premium','Estudio':'studio','Alquiler':'rental'}.get(profile.get('plan'), 'free')
+    return plan in ('pro','premium','studio','rental') or plan.startswith('custom-')
+
 last_request_by_ip = {}
 
 
@@ -595,7 +730,8 @@ def call_ai_chat(model, system_prompt, messages, max_tokens, reasoning_effort='a
             payload['temperature'] = temperature
         url = {'openrouter': OPENROUTER_URL,
                'openai': 'https://api.openai.com/v1/chat/completions',
-               'groq': 'https://api.groq.com/openai/v1/chat/completions'}[provider]
+               'groq': 'https://api.groq.com/openai/v1/chat/completions',
+               'deepseek': 'https://api.deepseek.com/chat/completions'}[provider]
         headers = {'Content-Type': 'application/json', 'Authorization': f'Bearer {key}'}
         if provider == 'openrouter':
             headers.update({'HTTP-Referer': referer or 'https://nexusformas.vercel.app', 'X-Title':'Nexus AI'})
@@ -901,6 +1037,10 @@ def public_plan_catalog(app_config):
             tokens = int(raw.get('monthlyTokens') or 0)
         except (TypeError, ValueError):
             tokens = 0
+        if identifier in PLAN_ID_TO_NAME and tokens == OLD_PLAN_TOKEN_LIMITS[PLAN_ID_TO_NAME[identifier]]:
+            old_fmt = f'{tokens:,}'.replace(',', '.')
+            new_fmt = f'{PLAN_TOKEN_LIMITS[PLAN_ID_TO_NAME[identifier]]:,}'.replace(',', '.')
+            benefits = [text.replace(old_fmt, new_fmt) for text in benefits]
         try:
             days = int(raw.get('durationDays') or 0)
         except (TypeError, ValueError):
@@ -909,7 +1049,7 @@ def public_plan_catalog(app_config):
             'id': identifier, 'name': name, 'description': str(raw.get('description') or '').strip()[:220],
             'price': price_text, 'period': str(raw.get('periodLabel') or '').strip()[:40],
             'durationDays': days if 1 <= days <= 3650 else None,
-            'tokens': tokens if 0 < tokens <= 100_000_000 else None,
+            'tokens': (effective_plan_tokens(PLAN_ID_TO_NAME[identifier], tokens) if identifier in PLAN_ID_TO_NAME else tokens) if 0 < tokens <= 100_000_000 else None,
             'benefits': benefits, 'features': features,
         })
     return plans
@@ -1218,7 +1358,7 @@ def token_quota(profile, model_name, now=None, model_config=None):
         quota = {
             'bucket': 'account',
             'cycleKey': f'{plan}:{cycle}',
-            'limit': max(0, int(profile.get('planTokenLimit', PLAN_TOKEN_LIMITS[plan]))),
+            'limit': effective_plan_tokens(plan, profile.get('planTokenLimit')),
             'plan': plan,
         }
     elif plan != 'Gratis' and str(profile.get('planId', '')).startswith('custom-') and not (expiry and expiry <= now):
@@ -1455,6 +1595,43 @@ def settle_tokens(user_id, reserved, prompt_tokens=0, completion_tokens=0, bucke
 
 
 class AppHandler(SimpleHTTPRequestHandler):
+    def send_head(self):
+        # Barrera de seguridad para archivos del backend, incluidos los .env,
+        # también cuando se solicitan por HEAD o con caracteres URL codificados.
+        from urllib.parse import unquote
+        request_path = urlsplit(self.path).path
+        for _ in range(3):
+            decoded = unquote(request_path)
+            if decoded == request_path:
+                break
+            request_path = decoded
+        parts = request_path.replace('\\', '/').split('/')
+        filename = (parts[-1] or '').lower()
+        private_extension = ('.py', '.pyc', '.sqlite3', '.sqlite', '.db', '.rules',
+                             '.pem', '.key', '.bak')
+        if (any(part.startswith('.') for part in parts if part not in ('', '.', '..'))
+                or '__pycache__' in parts
+                or filename.endswith(private_extension)
+                or filename.endswith(('-wal', '-shm', '-journal'))):
+            self.send_error(404, 'Archivo no disponible')
+            return None
+        return super().send_head()
+
+    def do_HEAD(self):
+        # Mantener la misma URL canonica para robots y comprobaciones HEAD.
+        request_url = urlsplit(self.path)
+        clean_path = request_url.path
+        if clean_path != '/' and clean_path.rstrip('/').casefold() in ('/index', '/index.html'):
+            destination = '/' + ('?' + request_url.query if request_url.query else '')
+            self.send_response(301)
+            self.send_header('Location', destination)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        if clean_path == '/' and (ROOT / 'Index.html').is_file():
+            self.path = '/Index.html' + ('?' + request_url.query if request_url.query else '')
+        super().do_HEAD()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -1594,7 +1771,7 @@ class AppHandler(SimpleHTTPRequestHandler):
         profile_snapshot = {
             'planId': plan_id,
             'plan': {'pro': 'Pro', 'premium': 'Premium'}[plan_id],
-            'planTokenLimit': max(0, int(profile.get('planTokenLimit') or PLAN_TOKEN_LIMITS[{'pro': 'Pro', 'premium': 'Premium'}[plan_id]])),
+            'planTokenLimit': effective_plan_tokens({'pro': 'Pro', 'premium': 'Premium'}[plan_id], profile.get('planTokenLimit')),
         }
         for field in ('expiresAt', 'tokenCredits', 'tokenCreditsExpiresAt'):
             if profile.get(field) is not None:
@@ -2018,6 +2195,17 @@ class AppHandler(SimpleHTTPRequestHandler):
             pass
 
     def do_GET(self):
+        if urlsplit(self.path).path.startswith('/api/connectors/'):
+            self.send_json(410, {'error': 'Los Complementos ya no están disponibles en Nexus Forma.'})
+            return
+        if nexus_cloud.handle(self, 'GET', __import__(__name__)):
+            return
+        if nexus_library.handle(self, 'GET', __import__(__name__)):
+            return
+        if nexus_media_settings.handle(self, 'GET', __import__(__name__)):
+            return
+        if nexus_characters.handle(self, 'GET', __import__(__name__)):
+            return
         if community_backend.handle(self, 'GET', __import__(__name__)):
             return
         request_url = urlsplit(self.path)
@@ -2109,6 +2297,11 @@ class AppHandler(SimpleHTTPRequestHandler):
             model = model_registry.get(model_name, {})
             quota = token_quotas(profile, model, user_id=user_id)
             usage = read_token_usage(user_id, quota)
+            daily_cap = None if unlimited_daily_requests(profile) else FREE_CHAT_DAILY_LIMIT
+            usage['dailyRequests'] = read_daily_count(user_id, 'chat')
+            usage['dailyRequestLimit'] = daily_cap
+            usage['dailyResetAt'] = chat_reset_iso(user_id) if daily_cap is not None else None
+            usage['dailyRequestsRemaining'] = None if daily_cap is None else max(0, daily_cap - usage['dailyRequests'])
             today = datetime.now(timezone.utc).date()
             month_start = today.replace(day=1)
             period_from = parse_qs(request_url.query).get('from', [month_start.isoformat()])[0]
@@ -2127,6 +2320,26 @@ class AppHandler(SimpleHTTPRequestHandler):
             return
                 # URLs limpias: /login en lugar de /login.html
         clean_path = request_url.path
+
+        # La portada siempre usa la URL canonica "/", no "/Index".
+        # Incluye /Index.html, /index.html, /index y variantes de mayusculas.
+        if clean_path != '/' and clean_path.rstrip('/').casefold() in ('/index', '/index.html'):
+            destination = '/' + ('?' + request_url.query if request_url.query else '')
+            self.send_response(301)
+            self.send_header('Location', destination)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+
+        # El proyecto puede llamar a su archivo principal "Index.html".
+        # Mostrarlo desde "/" directamente, sin redireccion ni listar carpetas.
+        if clean_path == '/' and (ROOT / 'Index.html').is_file():
+            self.path = '/Index.html' + ('?' + request_url.query if request_url.query else '')
+            try:
+                super().do_GET()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            return
 
         # Redirigir las URLs .html a sus versiones limpias
         if clean_path.endswith('.html'):
@@ -2269,6 +2482,17 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.send_json(400, {'error': 'La semilla de imagen no es válida.'})
             return
 
+        chosen = payload.get('modelId','nexus-default') if isinstance(payload,dict) else 'nexus-default'
+        if chosen != 'nexus-default':
+            identity=self.feedback_identity()
+            if identity is None:return
+            nexus_media_settings.generate_custom(self,__import__(__name__),payload,identity,profile)
+            return
+        # Si el modelo clásico fue desactivado por admin, no permitir usar la URL antigua como bypass.
+        configured=next((m for m in nexus_media_settings.models(__import__(__name__)) if m['id']=='nexus-default' and m['enabled']),None)
+        if configured is None:
+            self.send_json(403, {'error':'El generador Nexus clásico está desactivado. Elige un modelo habilitado.'})
+            return
         free_plan = is_free_plan(profile)
         generation_id = None
         quota_remaining = None
@@ -2284,11 +2508,16 @@ class AppHandler(SimpleHTTPRequestHandler):
                 })
                 return
 
+        # Compatibilidad con el generador clásico. Si existe clave Pollinations, usa la nueva API autenticada.
+        pollinations_key = os.environ.get('POLLINATIONS_API_KEY','').strip()
+        image_api_host = 'gen.pollinations.ai/image' if pollinations_key else 'image.pollinations.ai/prompt'
         upstream_url = (
-            f'https://image.pollinations.ai/prompt/{quote(prompt.strip(), safe="")}?'
+            f'https://{image_api_host}/{quote(prompt.strip(), safe="")}?'
             f'{urlencode({"width": width, "height": height, "seed": seed, "safe": "true"})}'
         )
-        upstream = Request(upstream_url, headers={'Accept': 'image/*', 'User-Agent': 'Nexus Forma/1.0'})
+        image_headers = {'Accept':'image/*','User-Agent':'Nexus Forma/2.0'}
+        if pollinations_key:image_headers['Authorization'] = 'Bearer ' + pollinations_key
+        upstream = Request(upstream_url, headers=image_headers)
         try:
             with urlopen(upstream, timeout=90) as response:
                 content_type = response.headers.get('Content-Type', '').split(';', 1)[0].lower()
@@ -2299,8 +2528,17 @@ class AppHandler(SimpleHTTPRequestHandler):
                 return
         except HTTPError as error:
             release_free_image_generation(generation_id)
-            status = 503 if error.code == 429 else 502
-            self.send_json(status, {'error': 'El proveedor de imágenes está ocupado. Inténtalo más tarde.'})
+            if error.code in (402, 403):
+                message = ('Pollinations rechazó la generación por falta de saldo, permisos o presupuesto. '
+                           'No se soluciona esperando 40 segundos; añade saldo o activa otro proveedor desde administración.')
+                status = 503
+            elif error.code == 429:
+                message = 'Pollinations alcanzó su límite temporal de solicitudes. Intenta más tarde o cambia de modelo.'
+                status = 503
+            else:
+                message = 'No se pudo generar con el proveedor clásico (HTTP %d). Comprueba su disponibilidad y el modo configurado.' % error.code
+                status = 502 if error.code < 500 else 503
+            self.send_json(status, {'error': message, 'providerStatus': error.code})
             return
         except (TimeoutError, URLError, OSError, ValueError):
             release_free_image_generation(generation_id)
@@ -2557,6 +2795,19 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.send_public_json(502, {'error': {'message': 'No se pudo conectar con el proveedor de modelos.', 'type': 'server_error'}})
 
     def do_POST(self):
+        if urlsplit(self.path).path.startswith('/api/connectors/'):
+            self.send_json(410, {'error': 'Los Complementos ya no están disponibles en Nexus Forma.'})
+            return
+        if nexus_cloud.handle(self, 'POST', __import__(__name__)):
+            return
+        if nexus_library.handle(self, 'POST', __import__(__name__)):
+            return
+        if nexus_media_settings.handle(self, 'POST', __import__(__name__)):
+            return
+        if nexus_support_ai.handle(self, 'POST', __import__(__name__)):
+            return
+        if nexus_characters.handle(self, 'POST', __import__(__name__)):
+            return
         if community_backend.handle(self, 'POST', __import__(__name__)):
             return
         request_path = urlsplit(self.path).path
@@ -2825,11 +3076,23 @@ class AppHandler(SimpleHTTPRequestHandler):
         reserved_tokens = len(system_prompt.encode('utf-8')) + sum(
             len(message['content'].encode('utf-8')) for message in clean_messages
         ) + sum(len(text.encode('utf-8')) for _, text in file_blocks) + output_token_budget + (len(image_urls) * 1200) + (2500 if audio_data else 0)
+        daily_cap = None if unlimited_daily_requests(profile) else FREE_CHAT_DAILY_LIMIT
+        if not reserve_daily_request(user_id, 'chat', daily_cap):
+            self.send_json(429, {
+                'error': f'Alcanzaste tus {FREE_CHAT_DAILY_LIMIT} solicitudes de chat Gratis. Se renuevan 24 horas después del inicio de tu ciclo.',
+                'dailyLimitReached': True, 'dailyRequestLimit': FREE_CHAT_DAILY_LIMIT, 'dailyResetAt': chat_reset_iso(user_id),
+                'upgradeUrl': '#plans',
+                'usage': read_token_usage(user_id, quota),
+            })
+            return
         if not reserve_tokens(user_id, reserved_tokens, quota):
+            if daily_cap is not None:
+                refund_daily_request(user_id, 'chat')
             usage = read_token_usage(user_id, quota)
             model_scope = f' para {model["name"]}' if len(quota) > 1 or quota[0]['bucket'] != 'account' else ''
             self.send_json(402, {
                 'error': f'Agotaste los tokens disponibles de tu plan {quota[0]["plan"]}{model_scope}. Se renovarán al comenzar el próximo ciclo.',
+                'tokenLimitReached': True, 'upgradeUrl': '#plans',
                 'usage': usage,
             })
             return
@@ -2858,6 +3121,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                 answer = ''.join(part.get('text', '') for part in answer if isinstance(part, dict))
             if not isinstance(answer, str) or not answer.strip():
                 settle_tokens(user_id, reserved_tokens, bucket=quota)
+                if daily_cap is not None: refund_daily_request(user_id, 'chat')
                 self.send_json(502, {'error': 'El modelo devolvio una respuesta vacia.'})
                 return
             usage = result.get('usage') or {}
@@ -2865,6 +3129,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             completion_tokens = usage.get('completion_tokens')
             if not isinstance(prompt_tokens, int) or not isinstance(completion_tokens, int):
                 settle_tokens(user_id, reserved_tokens, bucket=quota)
+                if daily_cap is not None: refund_daily_request(user_id, 'chat')
                 self.send_json(502, {'error': 'El proveedor no devolvió el uso de tokens; no se puede actualizar tu cuota.'})
                 return
             settle_tokens(user_id, reserved_tokens, prompt_tokens, completion_tokens, quota)
@@ -2874,6 +3139,10 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.send_json(200, {
                 'answer': answer.strip(),
                 'model': alias,
+                'dailyRequests': read_daily_count(user_id, 'chat'),
+                'dailyRequestLimit': daily_cap,
+                'dailyRequestsRemaining': None if daily_cap is None else max(0, daily_cap-read_daily_count(user_id,'chat')),
+                'dailyResetAt': chat_reset_iso(user_id) if daily_cap is not None else None,
                 'sources': [
                     {'url': citation.get('url_citation', {}).get('url', ''), 'title': citation.get('url_citation', {}).get('title', '')}
                     for citation in response_message.get('annotations', [])
@@ -2890,6 +3159,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             })
         except HTTPError as error:
             settle_tokens(user_id, reserved_tokens, bucket=quota)
+            if daily_cap is not None: refund_daily_request(user_id, 'chat')
             status_messages = {
                 401: 'Nexus rechazó la clave. Comprueba que sea válida y tenga acceso.',
                 402: 'Nexus no pudo cubrir esta solicitud. Prueba otro modelo o revisa tu saldo.',
@@ -2915,17 +3185,28 @@ class AppHandler(SimpleHTTPRequestHandler):
             })
         except (RuntimeError, ValueError) as error:
             settle_tokens(user_id, reserved_tokens, bucket=quota)
+            if daily_cap is not None: refund_daily_request(user_id, 'chat')
             self.send_json(503 if isinstance(error, RuntimeError) else 400, {'error': str(error)})
         except (TimeoutError, URLError, json.JSONDecodeError):
             settle_tokens(user_id, reserved_tokens, bucket=quota)
+            if daily_cap is not None: refund_daily_request(user_id, 'chat')
             self.send_json(502, {'error': 'No se pudo conectar con Nexus. Intentalo de nuevo.'})
 
     def do_PATCH(self):
+        if nexus_characters.handle(self, 'PATCH', __import__(__name__)):
+            return
         if community_backend.handle(self, 'PATCH', __import__(__name__)):
             return
         self.send_json(404, {'error': 'Ruta no encontrada.'})
 
     def do_DELETE(self):
+        if urlsplit(self.path).path.startswith('/api/connectors/'):
+            self.send_json(410, {'error': 'Los Complementos ya no están disponibles en Nexus Forma.'})
+            return
+        if nexus_library.handle(self, 'DELETE', __import__(__name__)):
+            return
+        if nexus_characters.handle(self, 'DELETE', __import__(__name__)):
+            return
         if community_backend.handle(self, 'DELETE', __import__(__name__)):
             return
         request_path = urlsplit(self.path).path
@@ -2956,10 +3237,23 @@ class AppHandler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     initialize_usage_db()
 
-    port = int(os.environ.get('PORT', '8000'))
+    port = int(os.environ.get('PORT', '25568'))
     host = '0.0.0.0'
 
     server = ThreadingHTTPServer((host, port), AppHandler)
+
+    # Revisa expiraciones de Pages en segundo plano desde el propio servidor.
+    # No crea procesos de usuarios, ni afecta a páginas de Nexus Forma.
+    def _cloud_pages_expiry_worker():
+        while True:
+            try:
+                import nexus_cloud_pages
+                nexus_cloud_pages.cleanup_expired(__import__(__name__))
+            except Exception as error:
+                print('Nexus Cloud: error en control de vencimientos:', type(error).__name__)
+            time.sleep(3600)
+    threading.Thread(target=_cloud_pages_expiry_worker, daemon=True,
+                     name='nexus-cloud-pages-expiry').start()
 
     print(f'Nexus Forma disponible en puerto {port}')
     server.serve_forever()

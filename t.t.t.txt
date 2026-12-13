@@ -1,0 +1,7 @@
+if __name__ == '__main__':
+    initialize_usage_db()
+    port = int(os.environ.get('PORT', '8000'))
+    host = os.environ.get('HOST', '127.0.0.1').strip() or '127.0.0.1'
+    server = ThreadingHTTPServer((host, port), AppHandler)
+    print(f'Nexus AI disponible en http://{host}:{port}')
+    server.serve_forever()

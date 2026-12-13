@@ -1,0 +1,361 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      // El correo del administrador debe estar verificado por Firebase Auth.
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+        'santhiagocaro05@gmail.com',
+        'admin@forma.app'
+      ];
+    }
+
+    function validUserDocument(data) {
+      return data.keys().hasOnly([
+          'displayName', 'photoURL', 'avatarPath', 'email', 'createdAt', 'updatedAt',
+          'plan', 'planId', 'planType', 'subscriptionType', 'premiumModels', 'preferences', 'planTokenLimit',
+          'tokenCredits', 'tokenCreditsExpiresAt', 'customTag', 'customFeatures', 'admin', 'expiresAt', 'updatedBy'
+        ])
+        && data.displayName is string
+        && data.displayName.size() <= 80
+        && data.photoURL is string
+        && data.photoURL.size() <= 180000
+        && data.avatarPath is string
+        && data.email is string
+        && data.updatedAt is timestamp
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('plan' in data) || (data.plan is string && data.plan.size() <= 80))
+        && (!('planId' in data) || (data.planId is string && data.planId.matches('^[a-z0-9][a-z0-9-]{0,47}$')))
+        && (!('planType' in data) || data.planType is string)
+        && (!('subscriptionType' in data) || data.subscriptionType is string)
+        && (!('premiumModels' in data) || (
+          data.premiumModels is list
+          && data.premiumModels.size() <= 30
+        ))
+        && (!('preferences' in data) || (
+          data.preferences is map
+          && data.preferences.keys().hasOnly(['model', 'theme'])
+          && (!('model' in data.preferences) || (
+            data.preferences.model is string
+            && data.preferences.model.matches('^Nexus-?[A-Za-z0-9][A-Za-z0-9._-]{0,47}$')
+          ))
+          && (!('theme' in data.preferences) || data.preferences.theme in ['dark', 'light'])
+        ))
+        && (!('planTokenLimit' in data) || (data.planTokenLimit is int && data.planTokenLimit >= 0 && data.planTokenLimit <= 100000000))
+        && (!('tokenCredits' in data) || (data.tokenCredits is int && data.tokenCredits >= 0 && data.tokenCredits <= 50000000))
+        && (!('tokenCreditsExpiresAt' in data) || data.tokenCreditsExpiresAt == null || data.tokenCreditsExpiresAt is timestamp)
+        && (!('customTag' in data) || (data.customTag is string && data.customTag.size() <= 32))
+        && (!('customFeatures' in data) || (data.customFeatures is list && data.customFeatures.size() <= 30))
+        && (!('admin' in data) || data.admin is bool)
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp)
+        && (!('updatedBy' in data) || data.updatedBy is string);
+    }
+
+    match /users/{userId} {
+      function hasMiniAgentAccess() {
+        let profile = get(/databases/$(database)/documents/users/$(userId)).data;
+        let paidPlan = (profile.keys().hasAny(['planId']) && profile.planId in ['pro', 'premium', 'studio'])
+          || (profile.keys().hasAny(['plan']) && profile.plan in ['Pro', 'Premium', 'Estudio']);
+        return request.auth != null
+          && request.auth.uid == userId
+          && paidPlan
+          && (!profile.keys().hasAny(['expiresAt']) || profile.expiresAt == null || profile.expiresAt > request.time);
+      }
+
+      function hasImageLibraryAccess() {
+        let profile = get(/databases/$(database)/documents/users/$(userId)).data;
+        let paidPlan = (profile.keys().hasAny(['planId']) && profile.planId in ['pro', 'premium'])
+          || (profile.keys().hasAny(['plan']) && profile.plan in ['Pro', 'Premium']);
+        return request.auth != null
+          && request.auth.uid == userId
+          && paidPlan
+          && (!profile.keys().hasAny(['expiresAt']) || profile.expiresAt == null || profile.expiresAt > request.time);
+      }
+
+      allow get: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'photoURL', 'avatarPath', 'email', 'createdAt', 'updatedAt', 'preferences'
+        ])
+        && validUserDocument(request.resource.data);
+      allow update: if isAdmin() && validUserDocument(request.resource.data)
+        || (request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'avatarPath', 'email', 'preferences', 'updatedAt'
+          ])
+          && validUserDocument(request.resource.data));
+      allow delete: if false;
+
+      match /chatSessions/{sessionId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly([
+            'title', 'model', 'createdAt', 'updatedAt', 'expiresAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 64
+          && (request.resource.data.model in ['Nexus-St', 'Nexus-Pro', 'Nexus-Basic', 'Nexus-Premium', 'Nexus-SST', 'Nexus-Sonet', 'Nexus-Astra'] || request.resource.data.model.matches('^Nexus-?[A-Za-z0-9][A-Za-z0-9._-]{0,47}$'))
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.expiresAt is timestamp;
+
+        match /messages/{messageId} {
+          allow read, delete: if request.auth != null && request.auth.uid == userId;
+          allow create: if request.auth != null
+            && request.auth.uid == userId
+            && request.resource.data.keys().hasOnly(['role', 'content', 'model', 'createdAt'])
+            && request.resource.data.role in ['user', 'assistant']
+            && request.resource.data.content is string
+            && request.resource.data.content.size() <= 12000
+            && (request.resource.data.model in ['Nexus-St', 'Nexus-Pro', 'Nexus-Basic', 'Nexus-Premium', 'Nexus-SST', 'Nexus-Sonet', 'Nexus-Astra'] || request.resource.data.model.matches('^Nexus-?[A-Za-z0-9][A-Za-z0-9._-]{0,47}$'))
+            && request.resource.data.createdAt is timestamp;
+          allow update: if false;
+        }
+
+      }
+
+      match /miniAgents/{agentId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if hasMiniAgentAccess()
+          && request.resource.data.keys().hasOnly(['name', 'instructions', 'model', 'createdAt', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 48
+          && request.resource.data.instructions is string
+          && request.resource.data.instructions.size() > 0
+          && request.resource.data.instructions.size() <= 1800
+          && (request.resource.data.model in ['Nexus-St', 'Nexus-Pro', 'Nexus-Basic']
+            || request.resource.data.model.matches('^Nexus-?[A-Za-z0-9][A-Za-z0-9._-]{0,47}$'))
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+      }
+
+      match /imageLibrary/{imageId} {
+        allow read, delete: if hasImageLibraryAccess();
+        allow create: if hasImageLibraryAccess() && (
+          (request.resource.data.keys().hasOnly(['imageData', 'prompt', 'ratio', 'seed', 'createdAt'])
+            && request.resource.data.imageData is string
+            && request.resource.data.imageData.size() <= 800000
+            && (request.resource.data.imageData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+              || request.resource.data.imageData.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$'))
+            && request.resource.data.prompt is string
+            && request.resource.data.prompt.size() <= 500
+            && request.resource.data.ratio in ['1:1', '4:3', '3:4']
+            && request.resource.data.seed is int
+            && request.resource.data.seed >= 0
+            && request.resource.data.seed < 1000000
+            && request.resource.data.createdAt is timestamp)
+          || (request.resource.data.keys().hasOnly(['mediaType', 'videoData', 'prompt', 'createdAt'])
+            && request.resource.data.mediaType == 'video'
+            && request.resource.data.videoData is string
+            && request.resource.data.videoData.size() <= 800000
+            && request.resource.data.videoData.matches('^data:video/webm;base64,[A-Za-z0-9+/=]+$')
+            && request.resource.data.prompt is string
+            && request.resource.data.prompt.size() <= 500
+            && request.resource.data.createdAt is timestamp)
+        );
+        allow update: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow get, list, delete: if request.auth != null && request.auth.uid == userId;
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly(['title', 'message', 'type', 'createdAt', 'read', 'paymentId'])
+          && request.resource.data.title is string
+          && request.resource.data.message is string
+          && request.resource.data.type == 'payment'
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.read == false
+          && request.resource.data.paymentId is string;
+        allow update: if request.auth != null && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      }
+    }
+
+    match /appConfig/{configId} {
+      allow get: if configId == 'loginBranding' || (request.auth != null && configId == 'public');
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && configId == 'loginBranding'
+        && request.resource.data.keys().hasOnly([
+          'faviconUrl', 'panelMode', 'panelUrl', 'panelVideo', 'panelData',
+          'pageMode', 'pageUrl', 'pageVideo', 'pageData', 'pageLinkedToPanel', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.faviconUrl is string
+        && request.resource.data.faviconUrl.size() <= 2048
+        && request.resource.data.panelMode in ['none', 'image', 'video']
+        && request.resource.data.panelUrl is string
+        && request.resource.data.panelUrl.size() <= 2048
+        && request.resource.data.panelVideo is string
+        && request.resource.data.panelVideo.size() <= 2048
+        && request.resource.data.panelData is string
+        && request.resource.data.panelData.size() <= 700000
+        && (request.resource.data.panelData == '' || request.resource.data.panelData.matches('^data:(image/webp|video/webm);base64,[A-Za-z0-9+/=]+$'))
+        && request.resource.data.pageMode in ['none', 'image', 'video']
+        && request.resource.data.pageUrl is string
+        && request.resource.data.pageUrl.size() <= 2048
+        && request.resource.data.pageVideo is string
+        && request.resource.data.pageVideo.size() <= 2048
+        && request.resource.data.pageData is string
+        && request.resource.data.pageData.size() <= 700000
+        && (request.resource.data.pageData == '' || request.resource.data.pageData.matches('^data:(image/webp|video/webm);base64,[A-Za-z0-9+/=]+$'))
+        && request.resource.data.pageData.size() + request.resource.data.panelData.size() <= 700000
+        && request.resource.data.pageLinkedToPanel is bool
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy is string;
+      allow create, update: if isAdmin()
+        && configId == 'public'
+        && request.resource.data.keys().hasOnly([
+          'models', 'paymentMethods', 'plans', 'planFeatures', 'tokenPackages', 'webCustomization', 'personalization', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.models is list
+        && request.resource.data.models.size() <= 30
+        && request.resource.data.paymentMethods is map
+        && request.resource.data.paymentMethods.keys().size() <= 8
+        && request.resource.data.plans is list
+        && request.resource.data.plans.size() <= 30
+        && (!('planFeatures' in request.resource.data) || (
+          request.resource.data.planFeatures is list
+          && request.resource.data.planFeatures.size() <= 30
+        ))
+        && (!('tokenPackages' in request.resource.data) || (
+          request.resource.data.tokenPackages is list
+          && request.resource.data.tokenPackages.size() <= 20
+        ))
+        && (!('webCustomization' in request.resource.data) || request.resource.data.webCustomization is map)
+        && (!('personalization' in request.resource.data) || request.resource.data.personalization is map)
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy is string;
+      allow delete: if false;
+    }
+
+    match /paymentSubmissions/{paymentId} {
+      allow get: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'buyerName', 'payerName', 'accountName', 'accountAlias', 'phone',
+          'purchaseType', 'planId', 'planName', 'durationDays', 'models', 'planTokenLimit',
+          'tokenPackageId', 'tokenAmount', 'amount', 'currency', 'paymentMethod',
+          'receiptData', 'receiptUrl', 'customTag', 'customFeatures', 'customSelections', 'status', 'createdAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.buyerName is string
+        && request.resource.data.payerName is string
+        && request.resource.data.accountName is string
+        && request.resource.data.accountAlias is string
+        && request.resource.data.phone is string
+        && request.resource.data.purchaseType in ['plan', 'tokens', 'custom']
+        && request.resource.data.planId is string
+        && request.resource.data.planId.matches('^[a-z0-9][a-z0-9-]{0,47}$')
+        && request.resource.data.planName is string
+        && request.resource.data.planName.size() <= 80
+        && request.resource.data.durationDays is int
+        && request.resource.data.durationDays <= 3650
+        && request.resource.data.models is list
+        && request.resource.data.amount is string
+        && request.resource.data.amount.size() <= 60
+        && request.resource.data.currency in ['ARS', 'USD', 'COP']
+        && request.resource.data.paymentMethod is string
+        && request.resource.data.paymentMethod.size() <= 48
+        && (!('customTag' in request.resource.data) || (request.resource.data.customTag is string && request.resource.data.customTag.size() <= 32))
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp
+        && (
+          (request.resource.data.purchaseType == 'plan'
+            && request.resource.data.planId != 'tokens'
+            && request.resource.data.durationDays > 0
+            && request.resource.data.planTokenLimit is int
+            && request.resource.data.planTokenLimit >= 0
+            && request.resource.data.planTokenLimit <= 100000000
+            && ((request.resource.data.planId in ['rental', 'model-pack']
+                && request.resource.data.models.size() > 0
+                && request.resource.data.models.size() <= 30)
+              || (!(request.resource.data.planId in ['rental', 'model-pack'])
+                && request.resource.data.models.size() == 0)))
+          || (request.resource.data.purchaseType == 'tokens'
+            && request.resource.data.planId == 'tokens'
+            && request.resource.data.durationDays == 0
+            && request.resource.data.models.size() == 0
+            && request.resource.data.tokenPackageId is string
+            && request.resource.data.tokenPackageId.matches('^tokens-[a-z0-9-]{1,48}$')
+            && request.resource.data.tokenAmount is int
+            && request.resource.data.tokenAmount >= 1000
+            && request.resource.data.tokenAmount <= 50000000)
+          || (request.resource.data.purchaseType == 'custom'
+            && request.resource.data.planId == 'custom-plan'
+            && request.resource.data.durationDays > 0
+            && request.resource.data.planTokenLimit is int
+            && request.resource.data.planTokenLimit >= 0
+            && request.resource.data.planTokenLimit <= 100000000
+            && request.resource.data.models.size() <= 30
+            && request.resource.data.customFeatures is list
+            && request.resource.data.customFeatures.size() <= 30
+            && request.resource.data.customSelections is list
+            && request.resource.data.customSelections.size() <= 60)
+        )
+        && ((request.resource.data.purchaseType == 'custom'
+            && !('receiptData' in request.resource.data)
+            && !('receiptUrl' in request.resource.data))
+          || (request.resource.data.receiptData is string
+            && request.resource.data.receiptData.size() <= 700000
+            && !('receiptUrl' in request.resource.data))
+          || (request.resource.data.receiptUrl is string
+            && request.resource.data.receiptUrl.size() <= 2000
+            && !('receiptData' in request.resource.data)));
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['approved', 'rejected', 'reviewed']
+        && request.resource.data.reviewedAt is timestamp
+        && request.resource.data.reviewedBy is string;
+      allow delete: if isAdmin();
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'type', 'area', 'title', 'details',
+          'rating', 'status', 'response', 'createdAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.type in ['idea', 'problem', 'praise', 'other']
+        && request.resource.data.area in ['general', 'chat', 'image', 'editor', 'plans', 'agents', 'account']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 90
+        && request.resource.data.details is string
+        && request.resource.data.details.size() > 0
+        && request.resource.data.details.size() <= 1800
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.status == 'pending'
+        && request.resource.data.response == ''
+        && request.resource.data.createdAt is timestamp;
+      allow get, list: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'response', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.response is string
+        && request.resource.data.response.size() <= 1200
+        && request.resource.data.reviewedAt is timestamp
+        && request.resource.data.reviewedBy is string;
+      // El autor solo puede borrar sus propuestas. Un admin verificado puede borrar cualquiera.
+      allow delete: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+  }
+}

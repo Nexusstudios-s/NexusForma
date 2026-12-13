@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Nexus Forma · Prueba de API Plus</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090b13;--panel:#141721;--panel2:#1b1e2c;--line:#333749;--text:#f5f2ff;--muted:#a8a7bb;--purple:#b9a2ff;--purple2:#7d6de5;--ok:#65e0bc;--warn:#ffd081;--bad:#ffa2a2;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 78% -15%,#34306188,transparent 48%),radial-gradient(circle at 0% 80%,#35245566,transparent 40%),var(--bg);min-height:100vh;color:var(--text)}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
+    .wrap{width:min(1180px,calc(100% - 36px));margin:0 auto;padding:35px 0 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:27px}.brand{display:flex;align-items:center;gap:13px}.brand-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid #6e62b4;border-radius:15px;background:linear-gradient(145deg,#bba7ff44,#423766bb);font-size:23px}.eyebrow{margin:0;color:var(--purple);text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.15em}.brand h1{margin:0;font-size:clamp(20px,3vw,28px);letter-spacing:-.04em}.pill{border:1px solid #554e7f;border-radius:999px;padding:7px 12px;color:#d4c8ff;background:#54417e30;font-size:12px;font-weight:700;white-space:nowrap}
+    .intro{margin:0 0 25px;color:var(--muted);max-width:750px}.layout{display:grid;grid-template-columns:minmax(290px,390px) minmax(0,1fr);gap:19px;align-items:start}.card{background:linear-gradient(160deg,#1c1c2ae8,#11141ee8);border:1px solid #373648;border-radius:23px;box-shadow:0 13px 42px #0003;overflow:hidden}.section{padding:24px}.section+.section{border-top:1px solid #343342}.card h2{margin:0 0 5px;font-size:19px;letter-spacing:-.035em}.sub{font-size:12.5px;color:var(--muted);margin:0 0 22px}.field{display:block;margin:18px 0 7px;font-size:13px;font-weight:720}.form-input,.form-select,.form-textarea{display:block;width:100%;border:1px solid #49485e;background:#0e1019;color:var(--text);border-radius:12px;padding:12px 13px;outline:none}.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #aa8aff20}.form-input::placeholder,.form-textarea::placeholder{color:#77768b}.form-textarea{resize:vertical;min-height:112px}.small{font-size:11.5px;color:var(--muted);margin:8px 0 0}.code{font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b7ade5;overflow-wrap:anywhere}.keyline{display:flex;gap:8px}.keyline .form-input{flex:1;min-width:0}.iconbtn{padding:0 13px;border-radius:12px;border:1px solid #49485e;background:#242637;color:#dfdaef}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.primary{border:1px solid #c5aaff;background:linear-gradient(130deg,#c2afff,#a18bf3);color:#171327;border-radius:12px;padding:12px 18px;font-weight:780}.secondary{background:#242639;color:#f4f1ff;border:1px solid #4d496b;border-radius:12px;padding:11px 15px;font-weight:650}.plain{background:transparent;color:#c8baff;border:0;padding:8px}.primary:hover:not(:disabled){filter:brightness(1.05)}.secondary:hover:not(:disabled){background:#30314c}.status{margin-top:13px;border:1px solid #454155;border-radius:13px;background:#1e1d2c;padding:11px 13px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:#e7dffc}.status.ok{color:var(--ok);border-color:#2b806c}.status.error{color:var(--bad);border-color:#935a68}.status.warn{color:var(--warn);border-color:#806844}.secure{background:#25213280;border:1px solid #51465f;padding:13px;border-radius:13px;color:#e1d6ee;font-size:12px;line-height:1.6;margin-top:19px}.secure strong{color:#fff}
+    .chatcard{display:flex;flex-direction:column;min-height:640px}.chathead{padding:22px 24px;border-bottom:1px solid #333344;display:flex;justify-content:space-between;gap:12px;align-items:center}.chathead h2{margin:0;font-size:20px}.meta{color:var(--muted);font-size:12px}.message-list{flex:1;min-height:245px;max-height:430px;overflow-y:auto;padding:22px 22px 8px;display:flex;flex-direction:column;gap:15px}.bubble{max-width:90%;padding:13px 16px;border-radius:17px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}.bubble.user{align-self:flex-end;border:1px solid #7a68aa;background:#493b72}.bubble.assistant{align-self:flex-start;border:1px solid #46425b;background:#222535}.bubble.system{align-self:center;background:transparent;color:#a8a6b7;text-align:center;font-size:12px;border:1px dashed #464052}.bubble .who{display:block;margin-bottom:6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#c9b9ff}.sendbox{padding:20px 22px 22px;border-top:1px solid #343342}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}.stats{padding:15px 23px;border-top:1px solid #333344;background:#12131e;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted)}.stats b{color:#f7f3ff}.details{border-top:1px solid #333344;padding:13px 23px 17px}.details summary{cursor:pointer;font-size:12px;color:#c9b9ff}.details pre{max-height:190px;overflow:auto;border-radius:10px;border:1px solid #38384b;padding:14px;color:#c8c4d8;background:#0c0d15;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.footer{font-size:12px;color:#9693aa;margin-top:23px;text-align:center}.footer a{color:#c9b9ff}.hidden{display:none!important}
+    @media(max-width:830px){.layout{grid-template-columns:1fr}.chatcard{min-height:520px}}@media(max-width:460px){.wrap{width:min(100% - 24px,1180px);padding-top:18px}.top{align-items:flex-start;flex-direction:column}.section,.chathead{padding:18px}.message-list,.sendbox{padding:18px}.toolbar{align-items:stretch;flex-direction:column}.toolbar .primary{width:100%}.pill{white-space:normal}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="brand-icon" aria-hidden="true">✦</div><div><p class="eyebrow">Nexus Studios · Herramienta de diagnóstico</p><h1>Nexus API Plus · Prueba real</h1></div></div>
+    <div class="pill">API de texto · Pro / Premium</div>
+  </header>
+  <p class="intro">Comprueba si tu servidor puede listar modelos y responder mensajes usando una clave <code>nxf_live_</code> creada desde Nexus Forma. Los resultados vienen de la API real, no son simulaciones.</p>
+  <main class="layout">
+    <aside class="card">
+      <div class="section">
+        <h2>1. Conectar</h2><p class="sub">Destino fijo: servidor oficial de Nexus Forma.</p>
+        <div class="code">https://www.nexusforms.lat</div>
+        <label class="field" for="apiKey">Tu clave Nexus API Plus</label>
+        <div class="keyline"><input id="apiKey" class="form-input" type="password" autocomplete="off" spellcheck="false" placeholder="nxf_live_..." aria-label="Clave Nexus API Plus"><button id="toggleKey" type="button" class="iconbtn" aria-label="Mostrar u ocultar clave" title="Mostrar u ocultar">◉</button></div>
+        <p class="small">No uses una clave de OpenAI, Gemini ni DeepSeek. No se guarda en cookies, archivos ni almacenamiento del navegador.</p>
+        <div class="row" style="margin-top:17px"><button id="modelsBtn" class="primary" type="button">Comprobar conexión</button><button id="clearKeyBtn" class="secondary" type="button">Borrar clave</button></div>
+        <div id="connectionStatus" class="status" role="status" aria-live="polite">Introduce tu clave y pulsa «Comprobar conexión».</div>
+      </div>
+      <div class="section">
+        <h2>2. Elegir modelo</h2><p class="sub">Se cargan los modelos autorizados de tu clave.</p>
+        <label class="field" for="model">Modelo disponible</label>
+        <select id="model" class="form-select" disabled><option value="">Primero comprueba la conexión</option></select>
+        <label class="field" for="maxTokens">Máximo de tokens de respuesta</label>
+        <select id="maxTokens" class="form-select"><option value="150">150 (prueba rápida)</option><option value="300" selected>300</option><option value="600">600</option><option value="1200">1200 (límite del servidor)</option></select>
+        <div class="secure"><strong>🔒 Uso seguro:</strong> esta página envía la clave únicamente a <span class="code">www.nexusforms.lat</span> mediante HTTPS. Úsala desde tu equipo y no publiques una clave en el HTML. Para una aplicación pública, guarda la clave en tu backend.</div>
+      </div>
+    </aside>
+    <section class="card chatcard" aria-label="Prueba de chat">
+      <div class="chathead"><div><h2>3. Probar un mensaje</h2><div class="meta">POST /v1/chat/completions</div></div><span id="chatIndicator" class="pill">Sin conectar</span></div>
+      <div id="messages" class="message-list" aria-live="polite"><div class="bubble system">La primera prueba mostrará si tu API responde correctamente.</div></div>
+      <div class="sendbox">
+        <label class="field" style="margin-top:0" for="prompt">Escribe tu mensaje</label>
+        <textarea id="prompt" class="form-textarea" rows="4" maxlength="12000" placeholder="Hola Nexus, ¿puedes responder con una frase para confirmar que la API funciona?">Hola Nexus, responde «La API Plus funciona» y dime qué modelo estás usando.</textarea>
+        <div class="toolbar"><span class="small" style="margin:0">Ctrl + Enter para enviar · cada prueba consume tokens</span><button id="sendBtn" class="primary" type="button" disabled>Enviar a Nexus API →</button></div>
+        <div id="sendStatus" class="status" role="status" aria-live="polite">Primero conecta una clave y carga los modelos.</div>
+      </div>
+      <div class="stats"><span>HTTP: <b id="httpCode">—</b></span><span>Tiempo: <b id="elapsed">—</b></span><span>Tokens: <b id="tokens">—</b></span></div>
+      <details class="details"><summary>Ver respuesta JSON de diagnóstico</summary><pre id="rawJson">Todavía no hay ninguna respuesta.</pre></details>
+    </section>
+  </main>
+  <footer class="footer">Herramienta local de prueba · Nexus Forma · <a href="https://www.nexusforms.lat/" target="_blank" rel="noopener noreferrer">Abrir Nexus Forma</a></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const BASE = 'https://www.nexusforms.lat';
+  const $ = (id) => document.getElementById(id);
+  const keyEl=$('apiKey'), modelEl=$('model'), promptEl=$('prompt');
+  const modelsBtn=$('modelsBtn'), sendBtn=$('sendBtn');
+  let busy = false;
+  let connected = false;
+  let lastRequest = 0;
+  const key = () => keyEl.value.trim();
+  const niceError = (status, data) => {
+    let msg = data?.error?.message || data?.error || data?.message;
+    if(typeof msg !== 'string') msg = JSON.stringify(msg || 'Respuesta sin detalle de error');
+    const hints = {
+      400:'Comprueba que el modelo y los datos sean correctos.',
+      401:'La clave no es válida, fue revocada o venció. Genera una nueva desde Nexus Forma.',
+      402:'Se agotó la cuota de tokens del plan.',
+      403:'No tienes acceso a este recurso.',
+      404:'La ruta no existe en el servidor público. Comprueba el despliegue.',
+      429:'Has superado el límite (1 solicitud/segundo) o el proveedor está saturado.',
+      502:'El proveedor de IA no ha respondido correctamente.',
+      503:'El proveedor o el modelo no están disponibles.'
+    };
+    return `HTTP ${status}: ${msg}${hints[status] ? '\n' + hints[status] : ''}`;
+  };
+  function setStatus(element, message, type='') { element.textContent=message; element.className='status'+(type ? ' '+type : ''); }
+  function setConnected(value) {
+    connected=value;
+    sendBtn.disabled = !connected || busy || !modelEl.value;
+    $('chatIndicator').textContent = connected ? 'Conectado' : 'Sin conectar';
+    $('chatIndicator').style.borderColor = connected ? '#2b806c' : '';
+  }
+  function setBusy(value) { busy=value; modelsBtn.disabled=value; sendBtn.disabled=value||!connected||!modelEl.value; }
+  function showResponse(data, status, ms) {
+    $('httpCode').textContent=String(status);
+    $('elapsed').textContent=ms+' ms';
+    $('tokens').textContent=data?.usage?.total_tokens ?? '—';
+    $('rawJson').textContent=JSON.stringify(data,null,2);
+  }
+  async function request(path, options={}, timeoutMs=90000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(), timeoutMs);
+    const start=performance.now();
+    try {
+      const response=await fetch(BASE+path, {
+        ...options,
+        mode:'cors',
+        cache:'no-store',
+        redirect:'error',
+        credentials:'omit',
+        headers:{Authorization:'Bearer '+key(),...(options.headers||{})},
+        signal:controller.signal
+      });
+      const text = await response.text();
+      let data;
+      try {data=JSON.parse(text);} catch {data={error:{message:text.slice(0,350)||'El servidor no devolvió JSON.'}};}
+      return {status:response.status,ok:response.ok,data,ms:Math.round(performance.now()-start)};
+    } catch (err) {
+      if(err.name==='AbortError') throw new Error('La solicitud superó el tiempo de espera. Comprueba el servidor y el proveedor.');
+      throw new Error('No se pudo conectar. Comprueba Internet, HTTPS, el proxy de tu hosting y los permisos CORS de /v1/. Detalle: '+err.message);
+    } finally {clearTimeout(timeout);}
+  }
+  async function loadModels() {
+    if(busy)return;
+    if(!key().startsWith('nxf_live_')) {setStatus($('connectionStatus'),'La clave debe empezar por nxf_live_. Crea una clave desde la sección API Plus de Nexus Forma.','warn');return;}
+    setConnected(false);setBusy(true);
+    setStatus($('connectionStatus'),'Consultando /v1/models...');
+    try {
+      const result=await request('/v1/models',{},25000);
+      showResponse(result.data,result.status,result.ms);
+      if(!result.ok)throw new Error(niceError(result.status,result.data));
+      const ids=(Array.isArray(result.data.data)?result.data.data:[]).map(x=>x?.id).filter(x=>typeof x==='string'&&x.length>0);
+      modelEl.replaceChildren();
+      if(ids.length===0)throw new Error('La API aceptó la clave, pero no devolvió ningún modelo autorizado. Revisa el plan o los modelos asignados a esa clave.');
+      for(const id of ids){const option=document.createElement('option'); option.value=id;option.textContent=id;modelEl.append(option);}
+      modelEl.disabled=false;
+      setConnected(true);
+      setStatus($('connectionStatus'),`¡Conexión correcta! HTTP ${result.status}. Se encontraron ${ids.length} modelos.`, 'ok');
+      setStatus($('sendStatus'),'Listo. Envía un mensaje para comprobar la generación.');
+    } catch(err) {
+      modelEl.replaceChildren(new Option('Sin modelos disponibles',''));
+      modelEl.disabled=true;
+      setConnected(false);
+      setStatus($('connectionStatus'),err.message,'error');
+    } finally {setBusy(false);}
+  }
+  function appendMessage(role,content) {
+    const item=document.createElement('div');
+    item.className='bubble '+role;
+    const who=document.createElement('span');who.className='who';who.textContent=role==='user'?'Tú':'Nexus API Plus';
+    const body=document.createElement('div');body.textContent=content;
+    item.append(who,body);
+    $('messages').append(item); $('messages').scrollTop=$('messages').scrollHeight;
+  }
+  async function send() {
+    if(busy||!connected||!modelEl.value)return;
+    if(!key().startsWith('nxf_live_')){setStatus($('sendStatus'),'Introduce una clave Nexus API válida.','warn');return;}
+    const content=promptEl.value.trim();
+    if(!content){setStatus($('sendStatus'),'Escribe primero tu mensaje.','warn');return;}
+    const gap=Date.now()-lastRequest;
+    if(gap<1150){setStatus($('sendStatus'),'Espera un segundo antes de enviar otra solicitud para evitar el límite de frecuencia.','warn');return;}
+    lastRequest=Date.now();
+    setBusy(true);
+    appendMessage('user',content);
+    setStatus($('sendStatus'),'Enviando mensaje a la API real...');
+    try {
+      const result=await request('/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:modelEl.value,messages:[{role:'user',content}],max_tokens:Number($('maxTokens').value),temperature:0.7})
+      });
+      showResponse(result.data,result.status,result.ms);
+      if(!result.ok)throw new Error(niceError(result.status,result.data));
+      const reply=result.data?.choices?.[0]?.message?.content;
+      if(typeof reply!=='string'||!reply.trim())throw new Error('HTTP 200, pero la API no devolvió texto en choices[0].message.content.');
+      appendMessage('assistant',reply);
+      setStatus($('sendStatus'),`¡La API respondió correctamente! Modelo: ${result.data?.model || modelEl.value}.`, 'ok');
+    } catch(err) {
+      setStatus($('sendStatus'),err.message,'error');
+    } finally {setBusy(false);}
+  }
+  modelsBtn.addEventListener('click',loadModels);
+  sendBtn.addEventListener('click',send);
+  modelEl.addEventListener('change',()=>{sendBtn.disabled=!connected||busy||!modelEl.value;});
+  $('toggleKey').addEventListener('click',()=>{keyEl.type=keyEl.type==='password'?'text':'password';$('toggleKey').textContent=keyEl.type==='password'?'◉':'◌';});
+  $('clearKeyBtn').addEventListener('click',()=>{keyEl.value='';keyEl.type='password';setConnected(false);modelEl.disabled=true;modelEl.replaceChildren(new Option('Primero comprueba la conexión',''));setStatus($('connectionStatus'),'Clave borrada de esta página.','ok');setStatus($('sendStatus'),'Sin conectar.');});
+  keyEl.addEventListener('input',()=>{if(connected){setConnected(false);modelEl.disabled=true;setStatus($('connectionStatus'),'La clave cambió. Vuelve a comprobar la conexión.','warn');}});
+  promptEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send();}});
+})();
+</script>
+</body>
+</html>
