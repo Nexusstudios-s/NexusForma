@@ -9,7 +9,7 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const COUNTRIES_GEOJSON = 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json';
 
 const CC = {Colombia:'CO','México':'MX','Estados Unidos':'US','Canadá':'CA',Cuba:'CU','Panamá':'PA',Venezuela:'VE',Ecuador:'EC','Perú':'PE',Chile:'CL',Argentina:'AR',Brasil:'BR',Islandia:'IS','Reino Unido':'GB',Francia:'FR','España':'ES',Portugal:'PT',Italia:'IT',Alemania:'DE','Países Bajos':'NL',Suecia:'SE',Grecia:'GR','Turquía':'TR',Rusia:'RU',Marruecos:'MA',Egipto:'EG',Nigeria:'NG',Kenia:'KE','Sudáfrica':'ZA','Emiratos Árabes':'AE','Arabia Saudita':'SA',India:'IN',Tailandia:'TH','Singapur':'SG',Indonesia:'ID',Filipinas:'PH',China:'CN','Corea del Sur':'KR','Japón':'JP',Australia:'AU','Nueva Zelanda':'NZ'};
-// [nombre, país, lat, lon, zona horaria]
+
 const CITIES = [
   ['Medellín','Colombia',6.2442,-75.5812,'America/Bogota'],['Bogotá','Colombia',4.711,-74.0721,'America/Bogota'],
   ['Ciudad de México','México',19.4326,-99.1332,'America/Mexico_City'],['Nueva York','Estados Unidos',40.7128,-74.006,'America/New_York'],

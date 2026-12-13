@@ -496,7 +496,7 @@ document.querySelector('#adminForm')?.addEventListener('submit', async event => 
 
   const planValue = adminUserPlan.value;
   const planId = ({ Gratis: 'free', Pro: 'pro', Estudio: 'studio', Premium: 'premium', Alquiler: 'rental', Personalizado: 'custom-plan' })[planValue] || 'free';
-  const planTokenLimit = ({ Gratis: 500000, Pro: 2000000, Estudio: 5000000, Premium: 1500000, Alquiler: 2000000, Personalizado: 500000 })[planValue] || 0;
+  const planTokenLimit = ({ Gratis: 500000, Pro: 5000000, Estudio: 3000000, Premium: 8000000, Alquiler: 2000000, Personalizado: 500000 })[planValue] || 0;
   const tokenCredits = Number.parseInt(adminUserTokenCredits.value || '0', 10);
   if (!Number.isInteger(tokenCredits) || tokenCredits < 0 || tokenCredits > 50_000_000) {
     adminUserTokenCredits.focus();

@@ -68,6 +68,8 @@ function syncBadges() {
   if (label) label.textContent=`${unread} nueva${unread===1?'':'s'}`;
   const support=$('#nxSupportCount');
   if(support) {support.hidden=state.supportUnread===0;support.textContent=state.supportUnread>9?'9+':String(state.supportUnread);}
+  const tabUnread=$('#nxSupportTabUnread');
+  if(tabUnread){tabUnread.hidden=state.supportUnread===0;tabUnread.textContent=state.supportUnread>9?'9+':String(state.supportUnread);}
 }
 function createEl(tag,klass,text) {
   const el=document.createElement(tag);
@@ -109,6 +111,7 @@ async function bootstrap() {
   const label=$('#nxSupportRole');
   if(label) label.textContent=({admin:'Administrador',soporte:'Equipo de soporte',atencion:'Atención al cliente'})[state.role]||'Conversación privada';
   $('#nxSupportSidebar').hidden=!staffRole();
+  $('#nxSupportDialog').classList.toggle('is-staff',staffRole());
   renderBroadcasts();
   if($('#nxSupportDialog').open) await refreshConversation(false);
 }
@@ -143,10 +146,12 @@ function renderConversation() {
   if(staffRole()&&!state.activeClient){
     host.append(createEl('div','nx-support-empty','Selecciona una conversación de la bandeja para responder.'));
     $('#nxSupportForm').hidden=true;
+    $('#nxSupportAiFooter').hidden=true;
     $('#nxSupportConversationHead').textContent='Bandeja de atención · conversaciones privadas';
     return;
   }
   $('#nxSupportForm').hidden=false;
+  $('#nxSupportAiFooter').hidden=staffRole();
   const selected=state.threads.find(t=>t.clientId===state.activeClient);
   $('#nxSupportConversationHead').textContent=staffRole()
     ? `${selected?.name||'Cliente'} · ${selected?.email||'Conversación privada'}`
@@ -159,9 +164,9 @@ function renderConversation() {
   }
   for(const message of state.messages){
     const own=message.authorId===state.user.uid;
-    const wrapper=createEl('article',`nx-support-bubble${own?' mine':' theirs'}${message.deleted?' deleted':''}`);
-    const who=message.authorRole==='cliente'?'Cliente':message.authorRole==='soporte'?'Soporte':message.authorRole==='atencion'?'Atención al cliente':'Administración';
-    wrapper.append(createEl('span','nx-support-message-who',own?'Tú':who));
+    const wrapper=createEl('article',`nx-support-bubble${own?' mine':' theirs'}${message.deleted?' deleted':''}${message.authorRole==='ia'?' is-ai':''}`);
+    const who=message.authorRole==='ia'?'✦ Nexa IA · Respuesta automática':message.authorRole==='cliente'?'Cliente':message.authorRole==='soporte'?'Soporte':message.authorRole==='atencion'?'Atención al cliente':'Administración';
+    wrapper.append(createEl('span',message.authorRole==='ia'?'nx-support-message-who is-ai':'nx-support-message-who',own?'Tú':who));
     wrapper.append(createEl('p','nx-support-message-text',message.deleted?'Mensaje eliminado':message.body));
     const bottom=createEl('div','nx-support-message-bottom');
     bottom.append(createEl('time','',`${escapedTime(message.createdAt)}${message.editedAt?' · Editado':''}`));
@@ -208,20 +213,73 @@ async function refreshConversation(reloadThreads=true) {
     const result=await api(route);
     state.messages=result.messages||[];
     renderConversation();
+    renderSupportRecent();
   }catch(e){note(e.message,true);}
   finally{state.loading=false;}
 }
+// Widget compacto: inicio, conversaciones y guías, inspirado en un centro de ayuda moderno.
+let supportTab = 'home';
+function renderSupportRecent() {
+  const last=state.messages.filter(message=>!message.deleted).at(-1);
+  const name=$('#nxSupportRecentName'), preview=$('#nxSupportRecentText');
+  if (!name || !preview) return;
+  if(!last){
+    name.textContent='Tu conversación';
+    preview.textContent='Aquí verás los mensajes del equipo';
+  } else {
+    name.textContent=last.authorRole==='ia'?'Nexa IA':last.authorId===state.user?.uid?'Tú':'Equipo Nexus';
+    preview.textContent=last.body.length>74?last.body.slice(0,74)+'…':last.body;
+  }
+}
+function setSupportTab(tab,{refresh=true}={}) {
+  if(!['home','messages','help'].includes(tab))return;
+  if(staffRole()&&tab==='home')tab='messages';
+  supportTab=tab;
+  $('#nxSupportHome').hidden=tab!=='home';
+  $('#nxSupportContent').hidden=tab!=='messages';
+  $('#nxSupportHelp').hidden=tab!=='help';
+  document.querySelectorAll('[data-nx-support-tab]').forEach(button=>{
+    const active=button.dataset.nxSupportTab===tab;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+  if(tab==='messages'){
+    if(refresh && !state.loading)refreshConversation(false);
+    $('#nxSupportInput')?.focus({preventScroll:true});
+  }
+  if(tab==='help')$('#nxSupportHelpSearch')?.focus({preventScroll:true});
+}
+function placeSupport() {
+  const btn=$('#nxSupportOpen'),dialog=$('#nxSupportDialog');
+  if(!btn||!dialog)return;
+  const box=btn.getBoundingClientRect();
+  const available=Math.min(690,window.innerHeight-72);
+  const top=Math.max(12,Math.min(box.bottom+12,window.innerHeight-available-12));
+  const panelWidth=Math.min(390,window.innerWidth-24);
+  const right=Math.max(10,Math.min(window.innerWidth-panelWidth-10,window.innerWidth-box.right));
+  dialog.style.setProperty('--nx-support-top',`${Math.round(top)}px`);
+  dialog.style.setProperty('--nx-support-right',`${Math.round(right)}px`);
+}
 async function openSupport() {
-  if(!state.user){alert('Inicia sesión para utilizar soporte.');return;}
+  if(!state.user){alert(window.nexusI18n?.t('Inicia sesión para utilizar soporte.')||'Inicia sesión para utilizar soporte.');return;}
   const dialog=$('#nxSupportDialog');
-  if(!dialog.open) dialog.showModal();
-  if(!staffRole()) state.activeClient=state.user.uid;
+  if(dialog.open){closeSupport();return;}
+  placeSupport();
+  // show() abre un panel flotante, sin backdrop que bloquee el resto de Nexus Forma.
+  dialog.show();
+  dialog.classList.toggle('is-staff',staffRole());
+  if(!staffRole())state.activeClient=state.user.uid;
+  setSupportTab(staffRole()?'messages':'home',{refresh:false});
   note('Tus mensajes solo serán visibles para ti y el equipo autorizado.');
   await refreshConversation(true);
+  renderSupportRecent();
   clearInterval(state.interval);
   state.interval=setInterval(()=>refreshConversation(true),9000);
 }
-function closeSupport() {clearInterval(state.interval);state.interval=null;$('#nxSupportDialog').close();}
+function closeSupport() {
+  clearInterval(state.interval);state.interval=null;
+  if($('#nxSupportDialog').open)$('#nxSupportDialog').close();
+}
 
 // Panel admin (solo se carga si el servidor confirma rol de administrador).
 async function loadAdminStaff() {
@@ -275,16 +333,56 @@ window.addEventListener('nx-local-notifications',event=>{
 });
 $('#nxSupportOpen').addEventListener('click',openSupport);
 $('#nxSupportClose').addEventListener('click',closeSupport);
+$('#nxSupportStart').addEventListener('click',()=>setSupportTab('messages'));
+$('#nxSupportRecent').addEventListener('click',()=>setSupportTab('messages'));
+$('#nxSupportHelpStart').addEventListener('click',()=>setSupportTab('help'));
+document.querySelectorAll('[data-nx-support-tab]').forEach(button=>button.addEventListener('click',()=>setSupportTab(button.dataset.nxSupportTab)));
+$('#nxSupportHelpSearch').addEventListener('input',event=>{
+  const query=event.currentTarget.value.toLocaleLowerCase().trim();
+  document.querySelectorAll('#nxSupportFaq details').forEach(item=>{
+    item.hidden=Boolean(query)&&!item.textContent.toLocaleLowerCase().includes(query);
+  });
+});
+window.addEventListener('resize',()=>{if($('#nxSupportDialog').open)placeSupport();});
+document.addEventListener('pointerdown',event=>{
+  if(!$('#nxSupportDialog').open)return;
+  if(event.target.closest('#nxSupportDialog,#nxSupportOpen,#nxAdminOpenInbox'))return;
+  closeSupport();
+});
 $('#nxSupportDialog').addEventListener('close',()=>{clearInterval(state.interval);state.interval=null;});
 $('#nxSupportRefresh').addEventListener('click',()=>refreshConversation());
+// Nexa IA solo responde bajo petición explícita del usuario. No suplanta a personas.
+const nxAiAuto=$('#nxSupportAutoAi');
+try{nxAiAuto.checked=localStorage.getItem('nx-support-auto-ai')==='on';}catch{}
+nxAiAuto.addEventListener('change',()=>{
+  try{localStorage.setItem('nx-support-auto-ai',nxAiAuto.checked?'on':'off');}catch{}
+});
+async function askNexaAi(messageId){
+  if(staffRole())return;
+  const btn=$('#nxSupportAiAsk');btn.disabled=true;btn.textContent='✦ Nexa está pensando…';
+  try{
+    const last=state.messages.filter(m=>!m.deleted).at(-1);
+    const id=messageId||last?.id;
+    if(!id||(!messageId && last?.authorId!==state.user.uid)){note('Envía primero una pregunta que todavía no haya sido respondida.',true);return;}
+    await api('/api/support-ai','POST',{messageId:id});
+    note('Nexa IA respondió; un integrante del equipo puede continuar la conversación.');
+    await refreshConversation(false);
+  }catch(e){note(e.message,true);}
+  finally{btn.disabled=false;btn.textContent='Pedir respuesta a Nexa IA';}
+}
+$('#nxSupportAiAsk').addEventListener('click',()=>askNexaAi());
+$('#nxSupportAiHome').addEventListener('click',()=>{
+  setSupportTab('messages');note('Escribe tu pregunta y usa «Pedir respuesta a Nexa IA», o activa la respuesta automática.');
+});
 $('#nxSupportForm').addEventListener('submit',async event=>{
   event.preventDefault();
   const input=$('#nxSupportInput'); const text=input.value.trim();
   if(!text||state.loading) return;
   const send=$('#nxSupportSend');send.disabled=true;
   try {
-    await api('/api/community/messages','POST',{text, ...(staffRole()?{clientId:state.activeClient}:{})});
+    const sent=await api('/api/community/messages','POST',{text, ...(staffRole()?{clientId:state.activeClient}:{})});
     input.value='';note('Mensaje enviado.');await refreshConversation();
+    if(!staffRole()&&nxAiAuto.checked&&sent.id){await askNexaAi(sent.id);}
   } catch(e){note(e.message,true);}finally{send.disabled=false;}
 });
 $('#nxAnnouncementForm button').addEventListener('click',async event=>{

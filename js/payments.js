@@ -31,9 +31,9 @@ const PLAN_FEATURE_OPTIONS = [
 const CORE_PLAN_FEATURES = PLAN_FEATURE_OPTIONS.map(feature => feature.id);
 const PLAN_DEFAULTS = [
   { id: 'free', name: 'Gratis', description: 'Empieza a crear sin tarjeta.', price: '0', currency: 'USD', durationDays: 30, monthlyTokens: 500000, badge: 'Siempre', periodLabel: 'siempre', benefits: ['500.000 tokens por ciclo mensual', 'Retoque de foto y recorte local', 'Historial del chat por 5 días', 'Modelos gratis de Nexus'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
-  { id: 'pro', name: 'Pro', description: 'Más capacidad para trabajar a diario.', price: '90', currency: 'USD', durationDays: 365, monthlyTokens: 2000000, badge: '12 meses', periodLabel: 'año', benefits: ['2.000.000 tokens, se renuevan cada año', 'Modelos premium incluidos', 'Exportación de alta resolución', 'Historial ampliado'], features: CORE_PLAN_FEATURES, enabled: true, featured: true, backgroundColor: '', backgroundImage: '' },
-  { id: 'studio', name: 'Estudio', description: 'Un espacio compartido para crear en equipo.', price: '24', currency: 'USD', durationDays: 30, monthlyTokens: 5000000, badge: '30 días', periodLabel: 'mes', benefits: ['5.000.000 tokens por ciclo mensual', 'Modelos premium incluidos', 'Hasta 5 miembros', 'Tokens compartidos por equipo'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
-  { id: 'premium', name: 'Premium', description: 'Acceso a todos los modelos premium por un periodo fijo.', price: '19', currency: 'USD', durationDays: 30, monthlyTokens: 1500000, badge: '30 días', periodLabel: '30 días', benefits: ['1.500.000 tokens por ciclo', 'Nexus-Premium, SST, Sonet y Astra', 'Ideal para uso intensivo', 'Se puede renovar fácilmente'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
+  { id: 'pro', name: 'Pro', description: 'Más capacidad para trabajar a diario.', price: '90', currency: 'USD', durationDays: 365, monthlyTokens: 5000000, badge: '12 meses', periodLabel: 'año', benefits: ['5.000.000 tokens, se renuevan cada año', 'Modelos premium incluidos', 'Exportación de alta resolución', 'Historial ampliado'], features: CORE_PLAN_FEATURES, enabled: true, featured: true, backgroundColor: '', backgroundImage: '' },
+  { id: 'studio', name: 'Estudio', description: 'Un espacio compartido para crear en equipo.', price: '24', currency: 'USD', durationDays: 30, monthlyTokens: 3000000, badge: '30 días', periodLabel: 'mes', benefits: ['3.000.000 tokens por ciclo mensual', 'Modelos premium incluidos', 'Hasta 5 miembros', 'Tokens compartidos por equipo'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
+  { id: 'premium', name: 'Premium', description: 'Acceso a todos los modelos premium por un periodo fijo.', price: '19', currency: 'USD', durationDays: 30, monthlyTokens: 8000000, badge: '30 días', periodLabel: '30 días', benefits: ['8.000.000 tokens por ciclo', 'Nexus-Premium, SST, Sonet y Astra', 'Ideal para uso intensivo', 'Se puede renovar fácilmente'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
   { id: 'rental', name: 'Alquiler', description: 'Compra solo los modelos que quieras por días o por temporada.', price: '6', currency: 'USD', durationDays: 7, monthlyTokens: 2000000, badge: 'Alquiler', periodLabel: '7 días', benefits: ['2.000.000 tokens por cada modelo seleccionado', 'Modelos premium a la carta', 'Sin suscripción anual', 'Flexible y sin permanencia'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
   { id: 'model-pack', name: 'Modelos premium', description: 'Acceso por días a los modelos que elijas.', price: '39', currency: 'USD', durationDays: 90, monthlyTokens: 2000000, badge: '90 días', periodLabel: '90 días', benefits: ['2.000.000 tokens para cada modelo', 'Elige Nexus-Premium, SST, Sonet y Astra', 'Flexibilidad total', 'Se renueva al comprar de nuevo'], features: CORE_PLAN_FEATURES, enabled: true, featured: false, backgroundColor: '', backgroundImage: '' },
   { id: 'custom-plan', name: 'Personalizado', description: 'Combina lo que necesitas y recibe una propuesta a medida.', price: '', currency: 'USD', durationDays: 30, monthlyTokens: 500000, badge: 'A tu medida', periodLabel: 'según tu selección', benefits: ['Elige funciones de distintos planes', 'Añade modelos premium a tu solicitud', 'Propón duración y tokens por ciclo', 'El equipo revisa cada solicitud'], features: CORE_PLAN_FEATURES, enabled: true, featured: true, backgroundColor: '', backgroundImage: '' },
@@ -47,6 +47,7 @@ const DEFAULT_WEB_CUSTOMIZATION = {
   seasonalEffect: 'none',
   siteName: 'Nexus Forma',
   brandNameEffect: 'shimmer',
+  brandNameFont: 'default',
   brandMarkEnabled: true,
   brandMarkUrl: '',
   faviconUrl: 'assets/NXF.png',
@@ -126,11 +127,21 @@ function normalizeSettings(data = {}) {
   const planFeatureIds = new Set(planFeatures.map(feature => feature.id));
   const savedPlans = Array.isArray(data.plans) ? data.plans : [];
   const planMap = new Map(savedPlans.map(plan => [plan.id, plan]));
+  const previousLimits = {pro: 2000000, studio: 5000000, premium: 1500000};
+  const previousLabels = {pro:'2.000.000', studio:'5.000.000', premium:'1.500.000'};
   const plans = PLAN_DEFAULTS.map(plan => {
     const savedPlan = planMap.get(plan.id) || {};
+    // Solo actualiza cuotas antiguas de fábrica. Nunca sobreescribas un cupo personalizado.
+    const isLegacyLimit = Object.hasOwn(previousLimits, plan.id)
+      && Number(savedPlan.monthlyTokens) === previousLimits[plan.id];
+    const savedBenefits = Array.isArray(savedPlan.benefits) ? savedPlan.benefits : plan.benefits;
+    const migratedBenefits = isLegacyLimit
+      ? savedBenefits.map(line => String(line).replace(previousLabels[plan.id], Number(plan.monthlyTokens).toLocaleString('es-ES')))
+      : savedBenefits;
     return {
       ...plan,
       ...savedPlan,
+      ...(isLegacyLimit ? {monthlyTokens:plan.monthlyTokens, benefits:migratedBenefits} : {}),
       discountPercent: Math.max(0, Math.min(90, Number.parseInt(savedPlan.discountPercent, 10) || 0)),
       backgroundImage: safeHttpsUrl(savedPlan.backgroundImage || ''),
       backgroundVideo: safeHttpsUrl(savedPlan.backgroundVideo || ''),
@@ -280,7 +291,8 @@ function normalizeWebCustomization(data = {}) {
     backgroundVideo: safeHttpsUrl(data.backgroundVideo || data.videoUrl || ''),
     seasonalEffect: ['none', 'snow', 'halloween'].includes(data.seasonalEffect) ? data.seasonalEffect : 'none',
     siteName: String(data.siteName || DEFAULT_WEB_CUSTOMIZATION.siteName).trim().slice(0, 40),
-    brandNameEffect: ['none', 'gradient', 'shimmer', 'glow'].includes(data.brandNameEffect) ? data.brandNameEffect : 'shimmer',
+    brandNameEffect: ['none', 'gradient', 'shimmer', 'glow', 'cosmic', 'gold', 'aurora', 'holographic', 'neon', 'rose', 'ice', 'fire', 'prismatic', 'starlight'].includes(data.brandNameEffect) ? data.brandNameEffect : 'shimmer',
+    brandNameFont: ['default', 'cinzel', 'orbitron', 'syne', 'sora', 'unbounded', 'playfair', 'cormorant', 'bebas', 'space'].includes(data.brandNameFont) ? data.brandNameFont : 'default',
     brandMarkEnabled: data.brandMarkEnabled !== false,
     brandMarkUrl: safeHttpsUrl(data.brandMarkUrl || ''),
     faviconUrl: safeHttpsUrl(data.faviconUrl || '') || 'assets/NXF.png',
@@ -345,8 +357,8 @@ function applyWebCustomization() {
   const siteName = config.siteName || DEFAULT_WEB_CUSTOMIZATION.siteName;
   document.querySelectorAll('[data-brand-name]').forEach(node => {
     node.textContent = siteName;
-    node.classList.remove('brand-effect-none', 'brand-effect-gradient', 'brand-effect-shimmer', 'brand-effect-glow');
-    node.classList.add(`brand-effect-${config.brandNameEffect || 'shimmer'}`);
+    node.classList.remove(...Array.from(node.classList).filter(name => name.startsWith('brand-effect-') || name.startsWith('brand-font-')));
+    node.classList.add(`brand-effect-${config.brandNameEffect || 'shimmer'}`, `brand-font-${config.brandNameFont || 'default'}`);
   });
   document.title = `${siteName} — Estudio creativo con IA`;
   document.querySelectorAll('[data-brand-mark]').forEach(mark => {
@@ -661,8 +673,33 @@ function renderWebCustomizationSettings() {
           <option value="gradient" ${config.brandNameEffect === 'gradient' ? 'selected' : ''}>Degradado</option>
           <option value="shimmer" ${config.brandNameEffect === 'shimmer' ? 'selected' : ''}>Brillo animado</option>
           <option value="glow" ${config.brandNameEffect === 'glow' ? 'selected' : ''}>Resplandor</option>
+          <option value="cosmic" ${config.brandNameEffect === 'cosmic' ? 'selected' : ''}>Blue Cosmic ✦</option>
+          <option value="gold" ${config.brandNameEffect === 'gold' ? 'selected' : ''}>Oro imperial ✦</option>
+          <option value="aurora" ${config.brandNameEffect === 'aurora' ? 'selected' : ''}>Aurora boreal ✦</option>
+          <option value="holographic" ${config.brandNameEffect === 'holographic' ? 'selected' : ''}>Holográfico ✦</option>
+          <option value="neon" ${config.brandNameEffect === 'neon' ? 'selected' : ''}>Neón nocturno ✦</option>
+          <option value="rose" ${config.brandNameEffect === 'rose' ? 'selected' : ''}>Rose Quartz ✦</option>
+          <option value="ice" ${config.brandNameEffect === 'ice' ? 'selected' : ''}>Diamante helado ✦</option>
+          <option value="fire" ${config.brandNameEffect === 'fire' ? 'selected' : ''}>Fuego solar ✦</option>
+          <option value="prismatic" ${config.brandNameEffect === 'prismatic' ? 'selected' : ''}>Prisma arcoíris ✦</option>
+          <option value="starlight" ${config.brandNameEffect === 'starlight' ? 'selected' : ''}>Polvo estelar ✦</option>
         </select>
       </label>
+      <label class="admin-customization-field">Tipografía del nombre
+        <select id="webCustomizationBrandFont">
+          <option value="default" ${(config.brandNameFont || 'default') === 'default' ? 'selected' : ''}>Original Nexus</option>
+          <option value="cinzel" ${(config.brandNameFont || 'default') === 'cinzel' ? 'selected' : ''}>Cinzel · Imperial</option>
+          <option value="orbitron" ${(config.brandNameFont || 'default') === 'orbitron' ? 'selected' : ''}>Orbitron · Futurista</option>
+          <option value="syne" ${(config.brandNameFont || 'default') === 'syne' ? 'selected' : ''}>Syne · Editorial</option>
+          <option value="sora" ${(config.brandNameFont || 'default') === 'sora' ? 'selected' : ''}>Sora · Moderna</option>
+          <option value="unbounded" ${(config.brandNameFont || 'default') === 'unbounded' ? 'selected' : ''}>Unbounded · Bold</option>
+          <option value="playfair" ${(config.brandNameFont || 'default') === 'playfair' ? 'selected' : ''}>Playfair Display · Elegante</option>
+          <option value="cormorant" ${(config.brandNameFont || 'default') === 'cormorant' ? 'selected' : ''}>Cormorant Garamond · Lujo</option>
+          <option value="bebas" ${(config.brandNameFont || 'default') === 'bebas' ? 'selected' : ''}>Bebas Neue · Impacto</option>
+          <option value="space" ${(config.brandNameFont || 'default') === 'space' ? 'selected' : ''}>Space Grotesk · Tech</option>
+        </select>
+      </label>
+      <div class="nx-brand-preview" aria-label="Vista previa de marca"><span>VISTA PREVIA EN VIVO · NEXUS STUDIOS</span><strong id="nxBrandPreviewText" class="brand-name">Nexus Forma</strong><small>Elige una combinación. Se aplicará al guardar la personalización.</small></div>
       <label class="admin-customization-field">Mostrar icono de marca
         <select id="webCustomizationBrandMarkEnabled">
           <option value="true" ${config.brandMarkEnabled ? 'selected' : ''}>Sí</option>
@@ -895,6 +932,7 @@ function readWebCustomizationSettings() {
     seasonalEffect: ['none', 'snow', 'halloween'].includes(seasonalEffect) ? seasonalEffect : 'none',
     siteName: (document.getElementById('webCustomizationSiteName')?.value || 'Nexus Forma').trim().slice(0, 40) || 'Nexus Forma',
     brandNameEffect: document.getElementById('webCustomizationBrandEffect')?.value || 'shimmer',
+    brandNameFont: document.getElementById('webCustomizationBrandFont')?.value || 'default',
     brandMarkEnabled: document.getElementById('webCustomizationBrandMarkEnabled')?.value !== 'false',
     brandMarkUrl: safeHttpsUrl(document.getElementById('webCustomizationBrandMarkUrl')?.value || ''),
     faviconUrl: safeHttpsUrl(document.getElementById('webCustomizationFaviconUrl')?.value || '') || 'assets/NXF.png',
@@ -993,10 +1031,10 @@ function renderModelSettings() {
     const providerSelect = document.createElement('select');
     providerSelect.className = 'profile-name-input';
     providerSelect.dataset.modelField = 'provider';
-    for (const [value, label] of [['openrouter','OpenRouter'], ['openai','OpenAI · ChatGPT'], ['gemini','Google · Gemini'], ['groq','Groq']]) {
+    for (const [value, label] of [['openrouter','OpenRouter'], ['openai','OpenAI · ChatGPT'], ['gemini','Google · Gemini'], ['groq','Groq'], ['deepseek','DeepSeek · API oficial']]) {
       const option = document.createElement('option'); option.value = value; option.textContent = label; providerSelect.append(option);
     }
-    providerSelect.value = ['openrouter','openai','gemini','groq'].includes(model.provider) ? model.provider : 'openrouter';
+    providerSelect.value = ['openrouter','openai','gemini','groq','deepseek'].includes(model.provider) ? model.provider : 'openrouter';
     providerLabel.append(providerSelect);
     const providerModelLabel = document.createElement('label');
     providerModelLabel.textContent = 'Identificador del modelo en ese proveedor';
@@ -1008,9 +1046,9 @@ function renderModelSettings() {
     providerModelLabel.append(providerInput);
     const providerHelp = document.createElement('small');
     providerHelp.className = 'admin-model-help';
-    providerHelp.textContent = 'OpenRouter: liquid/lfm-3-1.7b:free · OpenAI: gpt-4o-mini · Gemini: gemini-2.5-flash · Groq: llama-3.3-70b-versatile. Este catálogo es solo para chat; Veo se configura abajo.';
+    providerHelp.textContent = 'OpenRouter: liquid/lfm-3-1.7b:free · OpenAI: gpt-4o-mini · Gemini: gemini-2.5-flash · Groq: llama-3.3-70b-versatile · DeepSeek: deepseek-flash. DeepSeek API requiere clave y puede tener costes; los modelos :free de OpenRouter dependen de disponibilidad. Este catálogo es solo para chat.';
     providerSelect.addEventListener('change', () => {
-      providerInput.placeholder = ({openrouter:'liquid/lfm-3-1.7b:free',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash',groq:'llama-3.3-70b-versatile'})[providerSelect.value];
+      providerInput.placeholder = ({openrouter:'liquid/lfm-3-1.7b:free',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash',groq:'llama-3.3-70b-versatile',deepseek:'deepseek-flash'})[providerSelect.value];
     });
     const tierLabel = document.createElement('label');
     tierLabel.textContent = 'Nivel de acceso';
@@ -1097,7 +1135,7 @@ function readModelSettings() {
     const providerModel = get('providerModel').value.trim();
     const provider = get('provider').value;
     const enabled = get('enabled').checked;
-    if (!['openrouter','openai','gemini','groq'].includes(provider)) throw new Error(`Proveedor no válido para ${id}.`);
+    if (!['openrouter','openai','gemini','groq','deepseek'].includes(provider)) throw new Error(`Proveedor no válido para ${id}.`);
     const validProviderModel = provider === 'openrouter' ? /^[A-Za-z0-9._-]+\/[A-Za-z0-9][A-Za-z0-9._:-]*$/ : /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
     if (providerModel && !validProviderModel.test(providerModel)) throw new Error(`El identificador del proveedor no es válido para ${id}.`);
     if (enabled && !providerModel) throw new Error(`Configura un modelo conversacional para ${id} antes de activarlo.`);
@@ -3077,3 +3115,27 @@ authReady.then(() => onAuthStateChanged(auth, async user => {
   listenToNotifications(user);
   await loadSettings();
 }));
+
+// Vista previa: usa delegación porque el panel se vuelve a renderizar.
+function nxUpdateBrandPreview() {
+  const preview = document.getElementById('nxBrandPreviewText');
+  if (!preview) return;
+  const name = document.getElementById('webCustomizationSiteName')?.value?.trim() || 'Nexus Forma';
+  const effect = document.getElementById('webCustomizationBrandEffect')?.value || 'shimmer';
+  const font = document.getElementById('webCustomizationBrandFont')?.value || 'default';
+  preview.textContent = name;
+  preview.className = `brand-name brand-effect-${effect} brand-font-${font}`;
+}
+document.addEventListener('input', event => {
+  if (['webCustomizationSiteName', 'webCustomizationBrandEffect', 'webCustomizationBrandFont'].includes(event.target?.id)) nxUpdateBrandPreview();
+});
+document.addEventListener('change', event => {
+  if (['webCustomizationSiteName', 'webCustomizationBrandEffect', 'webCustomizationBrandFont'].includes(event.target?.id)) nxUpdateBrandPreview();
+});
+const nxBrandPreviewObserver = new MutationObserver(() => {
+  const preview = document.getElementById('nxBrandPreviewText');
+  if (preview && !Array.from(preview.classList).some(c => c.startsWith('brand-effect-'))) nxUpdateBrandPreview();
+});
+// El render puede reemplazar el contenido completo; observar solo el panel cuando exista.
+const nxBrandPreviewRoot = document.getElementById('adminDialog') || document.querySelector('.admin-dialog');
+if (nxBrandPreviewRoot) nxBrandPreviewObserver.observe(nxBrandPreviewRoot, {childList:true, subtree:true});

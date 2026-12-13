@@ -9,6 +9,7 @@ const PROVIDERS = [
   {id:'openai',name:'OpenAI · ChatGPT', icon:'◎', example:'gpt-4o-mini'},
   {id:'gemini',name:'Google Gemini', icon:'✦', example:'gemini-2.5-flash'},
   {id:'groq',name:'Groq', icon:'⚡', example:'llama-3.3-70b-versatile'},
+  {id:'deepseek',name:'DeepSeek · API oficial', icon:'◆', example:'deepseek-flash (API con facturación)'},
 ];
 let videoConfig = null;
 let pendingVideoId = sessionStorage.getItem('nexus-ai-video-job') || '';

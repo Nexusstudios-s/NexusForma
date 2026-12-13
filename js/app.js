@@ -1,6 +1,7 @@
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { auth, authReady, db } from './firebase.js';
+import {showLibraryPreview, confirmLibraryDelete} from './nexus-library-modals.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -70,11 +71,13 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       edit: ['Editar foto', 'Edición local', 'Encuentra el tono exacto', 'Ajusta luz y color en tu dispositivo, sin subir tu imagen.'],
       video: ['Editar vídeo', 'Edición local', 'Quédate con lo esencial', 'Selecciona un tramo y expórtalo directamente desde el navegador.'],
       agents: ['Mini agentes', 'Asistentes a tu manera', 'Mini agentes', 'Creá un asistente para una tarea y volvé a usarlo cuando quieras.'],
+      characters: ['Personajes', 'Personajes virtuales', 'Personajes IA', 'Explora personalidades y chatea con ellas.'],
       explore: ['Explorar', 'Mapa mundial', 'Explorar el mundo', 'Busca ciudades y lugares en un mapa interactivo.'],
       usage: ['Uso y tokens', 'Tu cuenta', 'Uso y tokens', 'Consumo real registrado en el backend.'],
       chat: ['Chat IA', 'Asistente creativo', '¿Qué tienes en mente?', 'Cuéntame lo que quieres crear o resolver.'],
       plans: ['Planes', 'Crece a tu ritmo', 'Un plan para cada idea', 'Empieza gratis. Pásate a Pro cuando tu proceso lo pida.'],
       library: ['Biblioteca', 'Tus imágenes', 'Biblioteca creativa', 'Tus imágenes generadas, guardadas en tu cuenta.'],
+      cloud: ['Nexus Cloud', 'CLOUD · ESPACIO DE DESPLIEGUE', 'Publica tu próximo proyecto', 'Hosting web, bots y Minecraft con revisión de pagos y recursos aislados.'],
       others: ['Otros', 'Ecosistema Nexus', 'Nexus y sus servicios', 'Beneficios, condiciones de compra y enlaces del ecosistema.'],
       home: ['Inicio', 'Una mano para lo que tenés en mente', '¿Qué tenés entre manos?', 'Una duda, una idea para tu negocio o algo que querés aprender.']
     };
@@ -175,7 +178,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
     }
 
     function canUseImageLibrary(profile = activeUserProfile) {
-      return ['pro', 'premium'].includes(activePlanId(profile));
+      return ['pro', 'premium', 'studio'].includes(activePlanId(profile));
     }
 
     // Editar mensajes, detener la respuesta y adjuntar archivos: solo Pro y Premium.
@@ -225,7 +228,14 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       }
     }
 
+    function syncFreeProBanner() {
+      const banner = $('#nxFreeProBanner');
+      if (banner) banner.hidden = activePlanId() !== 'free';
+    }
+    $('#nxFreeProBannerButton')?.addEventListener('click', () => setActiveView('plans'));
+
     function applyPlanFeatureAccess() {
+      syncFreeProBanner();
       updateChatRetentionLabel();
       const historyEnabled = planHasFeature('history');
       $('.chat-history').hidden = !historyEnabled;
@@ -244,7 +254,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       const copy = pageCopy[view];
       if (!copy) return;
       if (view === 'library' && !canUseImageLibrary()) {
-        toast('La Biblioteca requiere un plan Pro o Premium.');
+        toast('La Biblioteca requiere un plan Pro, Premium o Estudio.');
         setActiveView('plans');
         return false;
       }
@@ -256,6 +266,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       }
       $$('.nav button').forEach(item => item.classList.toggle('active', item.dataset.view === view));
       $$('.view').forEach(item => item.classList.toggle('active', item.id === `view-${view}`));
+      window.dispatchEvent(new CustomEvent('nexus-view-changed',{detail:{view}}));
       const [crumb, eyebrow, title, description] = copy;
       $('#pageHead').hidden = ['home', 'agents', 'usage', 'explore'].includes(view);
       $('#newProject').hidden = view === 'others';
@@ -362,6 +373,123 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
     const chatForm = $('#chatForm');
     const chatInput = $('#chatInput');
     const chatSend = $('#chatSend');
+    // Visibilidad del resumen público de la respuesta; no es una cadena de pensamiento privada.
+    const nxApproachToggle = $('#nxChatApproachToggle');
+    let nxApproachVisible = localStorage.getItem('nx-chat-approach') !== 'off';
+    const nxSyncApproach = () => {
+      nxApproachToggle.setAttribute('aria-pressed', String(nxApproachVisible));
+      nxApproachToggle.querySelector('span:last-child').textContent = nxApproachVisible ? 'Ver enfoque' : 'Enfoque oculto';
+      $('#chatMessages').classList.toggle('nx-chat-approach-off', !nxApproachVisible);
+    };
+    nxApproachToggle.addEventListener('click', () => {
+      nxApproachVisible=!nxApproachVisible;
+      try{localStorage.setItem('nx-chat-approach', nxApproachVisible?'on':'off');}catch{}
+      nxSyncApproach();
+    });
+    nxSyncApproach();
+    function nxDetectApproachType(question = '') {
+      const text = String(question || '').toLowerCase();
+      if (/(html|css|javascript|\bjs\b|python|java|php|sql|firebase|api|c[oó]digo|program|bug|error)/.test(text)) return 'code';
+      if (/(imagen|foto|render|edita|edici[oó]n|video|diseñ|dibujo|prompt|logo|ilustr)/.test(text)) return 'creative';
+      if (/(nombre|ideas|brainstorm|lluvia|historia|personaje|roleplay|story)/.test(text)) return 'ideas';
+      if (/(tradu|idioma|english|ingl[eé]s|fran[cç][eé]s|portugu[eê]s)/.test(text)) return 'translation';
+      if (/(compar|diferencia|\bvs\b|ventaja|desventaja|mejor|cu[aá]l)/.test(text)) return 'comparison';
+      if (/(explica|qu[eé] es|como funciona|c[oó]mo funciona|resumen|resume|ayuda|duda|soporte)/.test(text)) return 'explanation';
+      return 'general';
+    }
+
+    function nxBuildApproachPayload(question, answer = '', mode = 'final') {
+      const cleanQuestion = String(question || '').replace(/\s+/g, ' ').trim();
+      const shortQuestion = cleanQuestion.slice(0, 170) || 'Tu consulta';
+      const type = nxDetectApproachType(cleanQuestion);
+      const loadingByType = {
+        code: 'Estoy identificando el lenguaje, el problema y la estructura más útil para responder con claridad.',
+        creative: 'Estoy interpretando la idea visual o creativa y ordenando los detalles importantes antes de responder.',
+        ideas: 'Estoy reuniendo opciones y caminos posibles para darte propuestas variadas y fáciles de comparar.',
+        translation: 'Estoy detectando el idioma, el tono y el sentido general para mantener la intención del mensaje.',
+        comparison: 'Estoy separando los puntos clave para comparar opciones de manera clara y rápida.',
+        explanation: 'Estoy organizando la información para explicarla en un orden simple y fácil de seguir.',
+        general: 'Estoy analizando tu consulta y preparando una respuesta útil, clara y directa.'
+      };
+      const resolvedByType = {
+        code: 'Organicé la respuesta alrededor de la parte técnica principal y de cómo aplicarla.',
+        creative: 'Resumí la intención creativa principal para darte una respuesta más enfocada.',
+        ideas: 'Sinteticé las opciones más útiles para que puedas elegir o seguir desarrollando.',
+        translation: 'Conservé el sentido general y prioricé una redacción natural.',
+        comparison: 'Ordené los aspectos más relevantes para que la comparación sea más clara.',
+        explanation: 'Resumí el tema en una secuencia fácil de entender.',
+        general: 'Seleccioné los puntos más importantes y los ordené para responder mejor.'
+      };
+      const slowByType = {
+        code: 'La respuesta puede tardar un poco más si está revisando varios detalles técnicos o construyendo un ejemplo.',
+        creative: 'Puede estar tardando un poco más mientras termina de organizar la idea o los detalles visuales.',
+        ideas: 'Puede tardar un poco más porque está afinando varias opciones antes de responder.',
+        translation: 'Puede tardar un poco más mientras ajusta el tono y el significado del texto.',
+        comparison: 'Puede tardar un poco más mientras acomoda los puntos de comparación.',
+        explanation: 'Puede tardar un poco más mientras simplifica la explicación y la ordena mejor.',
+        general: 'Puede tardar un poco más mientras termina de ordenar la respuesta.'
+      };
+      if (mode === 'loading') {
+        return {
+          title: '✦ IA pensando…',
+          body: `Consulta: ${shortQuestion}
+${loadingByType[type]}
+Este panel muestra un resumen visible del proceso, no el razonamiento interno del modelo.`
+        };
+      }
+      if (mode === 'slow') {
+        return {
+          title: '✦ Se está demorando un poco…',
+          body: `Consulta: ${shortQuestion}
+${slowByType[type]}
+Si la espera es muy larga, puedes volver a intentarlo en unos segundos.`
+        };
+      }
+      const first = String(answer || '').replace(/[#*`]/g, '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s/).find(Boolean) || String(answer || '').trim();
+      return {
+        title: '✦ Resumen del enfoque',
+        body: `Consulta: ${shortQuestion}
+Enfoque visible: ${resolvedByType[type]}
+Respuesta principal: ${first.slice(0, 260) || 'La IA respondió a tu solicitud.'}
+Resumen de respuesta IA.`
+      };
+    }
+
+    function nxSyncApproachPanel(panel, question, answer = '', mode = 'final') {
+      if (!panel) return;
+      const payload = nxBuildApproachPayload(question, answer, mode);
+      panel.classList.toggle('is-loading', mode === 'loading');
+      panel.classList.toggle('is-slow', mode === 'slow');
+      const toggle = panel.querySelector('button');
+      const body = panel.querySelector('p');
+      if (toggle) toggle.textContent = payload.title;
+      if (body) body.textContent = payload.body;
+    }
+
+    function nxApproachPanel(question, answer = '', mode = 'final') {
+      const panel = document.createElement('div');
+      panel.className = 'nx-thinking-approach';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      const body = document.createElement('p');
+      toggle.addEventListener('click', () => panel.classList.toggle('is-closed'));
+      panel.append(toggle, body);
+      nxSyncApproachPanel(panel, question, answer, mode);
+      return panel;
+    }
+    function nxShowChatLimit(data,status) {
+      const el=$('#nxChatLimitBanner');
+      if(!(data?.dailyLimitReached || data?.tokenLimitReached))return false;
+      $('#nxChatLimitTitle').textContent=data.dailyLimitReached?'Llegaste al límite de solicitudes de hoy':'Tus tokens se agotaron';
+      $('#nxChatLimitText').textContent=data.dailyLimitReached
+        ? `Tus solicitudes se renuevan a las ${data.dailyResetAt ? new Date(data.dailyResetAt).toLocaleString('es-CO', {dateStyle:'short', timeStyle:'short'}) : '24 horas del inicio de tu ciclo'}. Puedes mejorar tu plan para continuar.`
+        : 'Consulta Uso y tokens para ver tu consumo o revisa los planes para continuar.';
+      el.dataset.limitKind = data.dailyLimitReached ? 'daily' : 'tokens';
+      el.hidden=false;el.scrollIntoView({behavior:'smooth',block:'nearest'});return true;
+    }
+    $('#nxChatUpgrade').addEventListener('click',()=>setActiveView('plans'));
+    $('#nxChatLimitClose').addEventListener('click',()=>$('#nxChatLimitBanner').hidden=true);
+
     const chatEffortTrigger = $('#chatEffortTrigger');
     const chatEffortMenu = $('#chatEffortMenu');
     const CHAT_EFFORT_NAMES = {auto: 'Auto', low: 'Bajo', medium: 'Medio', high: 'Alto'};
@@ -554,6 +682,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       const preferredTheme = activeUserProfile.preferences?.theme;
       if (preferredTheme === 'dark' || preferredTheme === 'light') setTheme(preferredTheme);
       if (previousPlan !== activePlanId()) applyPlanFeatureAccess();
+      syncFreeProBanner();
       if ($('.view.active')?.id === 'view-library' && !canUseImageLibrary()) setActiveView('plans');
       renderMiniAgents();
       loadTokenUsage();
@@ -899,6 +1028,24 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       applyPlanFeatureAccess();
     }
 
+    let nxDailyQuotaTimer = null;
+    function nxScheduleDailyQuotaRefresh(usage) {
+      window.clearTimeout(nxDailyQuotaTimer);
+      nxDailyQuotaTimer = null;
+      if (usage?.dailyRequestLimit === null || !usage?.dailyResetAt) return;
+      const deadline = Date.parse(usage.dailyResetAt);
+      if (!Number.isFinite(deadline)) return;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        // No repintes cifras inventadas: consulta el servidor para el nuevo ciclo.
+        loadTokenUsage();
+        return;
+      }
+      nxDailyQuotaTimer = window.setTimeout(() => {
+        if (activeChatUser) loadTokenUsage();
+      }, Math.min(remaining + 600, 2147483646));
+    }
+
     function updateTokenMeter(usage = {}) {
       const used = Math.max(0, Number(usage.usedTokens ?? (Number(usage.promptTokens || 0) + Number(usage.completionTokens || 0))));
       const limitTokens = Number(usage.limit || FREE_TOKEN_LIMIT);
@@ -911,6 +1058,23 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       $('#usageCount').textContent = `${formattedUsed} / ${formattedLimit}`;
       $('#usageProgress').style.width = `${Math.min(100, used / limitTokens * 100)}%`;
       $('#usageCaption').textContent = `${remaining.toLocaleString('es-ES')} tokens disponibles · entrada y salida.`;
+      if(Object.prototype.hasOwnProperty.call(usage,'dailyRequestLimit')){
+        let daily=document.querySelector('#nxChatDailyUsage');
+        if(!daily){daily=document.createElement('small');daily.id='nxChatDailyUsage';daily.className='nx-chat-daily-usage';$('#chatTokenCount').after(daily);}
+        daily.textContent=usage.dailyRequestLimit===null?'Sin límite diario de solicitudes · sujeto a tokens':
+          `${usage.dailyRequestsRemaining ?? Math.max(0,usage.dailyRequestLimit-(usage.dailyRequests||0))} de ${usage.dailyRequestLimit} solicitudes · se renuevan cada 24 h`;
+        nxScheduleDailyQuotaRefresh(usage);
+        if (Number(usage.dailyRequestsRemaining) > 0) {
+          const limitBanner = $('#nxChatLimitBanner');
+          if (limitBanner?.dataset.limitKind === 'daily') limitBanner.hidden = true;
+        }
+        // Un contador renovado debe cerrar avisos diarios antiguos automáticamente.
+        if (usage.dailyRequestLimit !== null && Number(usage.dailyRequestsRemaining) > 0 &&
+            $('#nxChatLimitBanner') && $('#nxChatLimitTitle')?.textContent?.includes('solicitudes')) {
+          $('#nxChatLimitBanner').hidden = true;
+        }
+      }
+
     }
 
     function isoDate(date) {
@@ -987,7 +1151,11 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
           imageLink.href = entry.imageData;
           imageLink.target = '_blank';
           imageLink.rel = 'noopener noreferrer';
-          imageLink.setAttribute('aria-label', 'Abrir imagen en una pestaña nueva');
+          imageLink.setAttribute('aria-label', 'Ampliar imagen en una ventana de Nexus Forma');
+          imageLink.addEventListener('click', event => {
+            event.preventDefault();
+            showLibraryPreview({title: entry.prompt || 'Imagen generada', kind: 'image', src: entry.imageData});
+          });
           const image = document.createElement('img');
           image.src = entry.imageData;
           image.alt = entry.prompt || 'Imagen generada';
@@ -1018,6 +1186,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>';
         remove.addEventListener('click', async () => {
           if (!activeChatUser || !canUseImageLibrary()) return;
+          if (!await confirmLibraryDelete({title: entry.prompt || (isVideo ? 'Vídeo guardado' : 'Imagen generada')})) return;
           remove.disabled = true;
           try {
             await deleteDoc(doc(db, 'users', activeChatUser.uid, 'imageLibrary', entry.id));
@@ -1034,6 +1203,22 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         });
         actions.append(open, remove);
         card.append(imageLink, details, actions);
+        card.tabIndex = 0;
+        card.setAttribute('aria-label', `Ampliar ${isVideo ? 'vídeo' : 'imagen'}: ${entry.prompt || 'Creación guardada'}`);
+        const previewStored = () => showLibraryPreview({
+          title: entry.prompt || (isVideo ? 'Vídeo editado' : 'Imagen generada'),
+          kind: isVideo ? 'video' : 'image',
+          src: isVideo ? entry.videoData : entry.imageData,
+        });
+        card.addEventListener('click', event => {
+          if (event.target.closest('a,button,video')) return;
+          previewStored();
+        });
+        card.addEventListener('keydown', event => {
+          if (event.target !== card || !['Enter', ' '].includes(event.key)) return;
+          event.preventDefault();
+          previewStored();
+        });
         grid.append(card);
       }
     }
@@ -1103,17 +1288,19 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
     }
 
     async function saveTrimmedVideoToLibrary(blob) {
-      if (!activeChatUser || !canUseImageLibrary()) throw new Error('Guardar vídeos en la biblioteca requiere Pro o Premium.');
-      const videoData = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('No se pudo preparar el vídeo para Firestore.'));
-        reader.readAsDataURL(new Blob([blob], {type: 'video/webm'}));
-      });
-      if (videoData.length > 800_000) throw new Error('Este recorte supera el límite de Firestore para la biblioteca. Exporta un clip más corto.');
-      await addDoc(collection(db, 'users', activeChatUser.uid, 'imageLibrary'), {
-        mediaType: 'video', videoData, prompt: 'Recorte de vídeo editado', createdAt: serverTimestamp(),
-      });
+      if (!activeChatUser || !canUseImageLibrary()) {
+        throw new Error('Guardar vídeos en la biblioteca requiere Pro, Premium o Estudio.');
+      }
+      if (blob.size > 48 * 1024 * 1024) {
+        throw new Error('El vídeo supera 48 MB. Exporta un clip más corto.');
+      }
+      const headers = await authenticatedHeaders();
+      headers['Content-Type'] = 'video/webm';
+      headers['X-Nexus-Filename'] = encodeURIComponent(`edicion-nexus-${Date.now()}.webm`);
+      const response = await fetch('/api/library/upload', {method: 'POST', headers, body: blob});
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || `Error al guardar vídeo (${response.status}).`);
+      return true;
     }
 
     async function authenticatedHeaders() {
@@ -1179,6 +1366,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
           model.textContent = modelId;
           modelList.append(model);
         }
+        setDeveloperApiGuideModels(Array.isArray(data.models) ? data.models : []);
         renderDeveloperApiKeys(Array.isArray(data.keys) ? data.keys : []);
       } catch (error) {
         feedback.textContent = error.message || 'No se pudo cargar la configuración de API Plus.';
@@ -1214,23 +1402,83 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       }
     }
 
-    function setDeveloperApiExample() {
+    function renderDeveloperApiSample() {
       const endpoint = `${window.location.origin}/v1/chat/completions`;
-      $('#developerApiEndpoint').value = endpoint;
-      $('#developerApiExample').textContent = [
-        `const response = await fetch("${endpoint}", {`,
-        '  method: "POST",',
-        '  headers: {',
-        '    "Authorization": "Bearer " + process.env.NEXUS_API_KEY,',
-        '    "Content-Type": "application/json",',
-        '  },',
-        '  body: JSON.stringify({',
-        '    model: "Nexus-Pro",',
-        '    messages: [{ role: "user", content: "Hola" }],',
-        '  }),',
-        '});',
-        'const completion = await response.json();',
-      ].join('\n');
+      const modelSelect = $('#developerApiGuideModel');
+      const chosen = modelSelect?.value || 'Nexus-St';
+      const model = /^[A-Za-z0-9._:/-]{1,90}$/.test(chosen) ? chosen : 'Nexus-St';
+      const modelLiteral = JSON.stringify(model);
+      const language = $('#developerApiGuideLanguage')?.value || 'javascript';
+      let snippet;
+      if (language === 'python') {
+        snippet = [
+          'import os, json',
+          'from urllib.request import Request, urlopen',
+          '',
+          'url = "https://www.nexusforms.lat/v1/chat/completions"',
+          'payload = {',
+          `    "model": ${modelLiteral},`,
+          '    "messages": [{"role": "user", "content": "Hola Nexus"}],',
+          '    "max_tokens": 250',
+          '}',
+          'request = Request(url, data=json.dumps(payload).encode(), headers={',
+          '    "Authorization": "Bearer " + os.environ["NEXUS_API_KEY"],',
+          '    "Content-Type": "application/json"',
+          '}, method="POST")',
+          'with urlopen(request, timeout=45) as response:',
+          '    data = json.load(response)',
+          'print(data["choices"][0]["message"]["content"])',
+        ].join('\n');
+      } else if (language === 'curl') {
+        snippet = [
+          '# Exporta NEXUS_API_KEY en tu terminal; nunca en código público',
+          'curl -sS https://www.nexusforms.lat/v1/chat/completions \\',
+          '  -H "Authorization: Bearer ${NEXUS_API_KEY}" \\',
+          '  -H "Content-Type: application/json" \\',
+          `  -d '{"model":${modelLiteral},"messages":[{"role":"user","content":"Hola Nexus"}],"max_tokens":250}'`,
+        ].join('\n');
+      } else {
+        snippet = [
+          '// Node.js 18+ · ejecuta este archivo desde tu backend',
+          `const response = await fetch(${JSON.stringify(endpoint)}, {`,
+          '  method: "POST",',
+          '  headers: {',
+          '    Authorization: `Bearer ${process.env.NEXUS_API_KEY}`,',
+          '    "Content-Type": "application/json",',
+          '  },',
+          '  body: JSON.stringify({',
+          `    model: ${modelLiteral},`,
+          '    messages: [{ role: "user", content: "Hola Nexus" }],',
+          '    max_tokens: 250,',
+          '  }),',
+          '});',
+          'const data = await response.json();',
+          'if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);',
+          'console.log(data.choices[0].message.content);',
+        ].join('\n');
+      }
+      $('#developerApiExample').textContent = snippet;
+    }
+
+    function setDeveloperApiExample() {
+      $('#developerApiEndpoint').value = `${window.location.origin}/v1/chat/completions`;
+      renderDeveloperApiSample();
+    }
+
+    function setDeveloperApiGuideModels(modelIds) {
+      const list = $('#developerApiGuideModel');
+      if (!list) return;
+      const prior = list.value;
+      const ids = [...new Set(modelIds.filter(id => typeof id === 'string' && /^[A-Za-z0-9._:/-]{1,90}$/.test(id)))];
+      list.replaceChildren();
+      for (const id of ids.length ? ids : ['Nexus-St']) {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = id;
+        list.append(option);
+      }
+      if (ids.includes(prior)) list.value = prior;
+      renderDeveloperApiSample();
     }
 
     const developerApiDialog = $('#developerApiDialog');
@@ -1245,11 +1493,25 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
     });
     developerApiDialog.addEventListener('close', () => {
       $('#developerApiSecret').value = '';
+      $('#developerApiSecret').type = 'password';
+      $('#toggleDeveloperApiSecret').textContent = 'Mostrar';
+      $('#toggleDeveloperApiSecret').setAttribute('aria-pressed', 'false');
       $('#developerApiKeyReveal').hidden = true;
     });
     $('#developerApiPlansButton').addEventListener('click', () => {
       developerApiDialog.close();
       setActiveView('plans');
+    });
+    $('#developerApiGuideLanguage').addEventListener('change', renderDeveloperApiSample);
+    $('#developerApiGuideModel').addEventListener('change', renderDeveloperApiSample);
+    $('#toggleDeveloperApiSecret').addEventListener('click', () => {
+      const secret = $('#developerApiSecret');
+      const toggle = $('#toggleDeveloperApiSecret');
+      const visible = secret.type === 'password';
+      secret.type = visible ? 'text' : 'password';
+      toggle.textContent = visible ? 'Ocultar' : 'Mostrar';
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.setAttribute('aria-label', visible ? 'Ocultar clave' : 'Mostrar clave');
     });
     $('#copyDeveloperApiEndpoint').addEventListener('click', () => copyDeveloperApiText($('#developerApiEndpoint').value, 'Endpoint copiado.'));
     $('#copyDeveloperApiExample').addEventListener('click', () => copyDeveloperApiText($('#developerApiExample').textContent, 'Ejemplo copiado.'));
@@ -1268,6 +1530,9 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'No se pudo crear la clave.');
         $('#developerApiSecret').value = data.key;
+        $('#developerApiSecret').type = 'password';
+        $('#toggleDeveloperApiSecret').textContent = 'Mostrar';
+        $('#toggleDeveloperApiSecret').setAttribute('aria-pressed', 'false');
         $('#developerApiKeyReveal').hidden = false;
         await loadDeveloperApiKeys();
         toast('Clave creada. Guárdala ahora; no volverá a mostrarse.');
@@ -1459,6 +1724,14 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         chatSessionList.textContent = 'Activa Firestore y sus reglas para sincronizar el historial.';
       }
     }
+
+    window.addEventListener('focus', () => { if (activeChatUser) loadTokenUsage(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && activeChatUser) loadTokenUsage();
+    });
+    window.addEventListener('nexus-view-changed', event => {
+      if (event.detail?.view === 'chat' && activeChatUser) loadTokenUsage();
+    });
 
     async function loadTokenUsage() {
       try {
@@ -1938,7 +2211,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         } else mark.textContent = 'f';
         const content = document.createElement('div'); content.className = 'chat-assistant-content';
         if (thinking) {
-          const status = document.createElement('div'); status.className = 'chat-thinking'; status.innerHTML = '<span>Pensando</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+          const status = document.createElement('div'); status.className = 'chat-thinking'; status.innerHTML = '<span>IA pensando…</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
           content.append(status);
         } else {
           const answer = document.createElement('div'); answer.className = 'chat-message-text'; renderChatAnswer(answer, text);
@@ -2281,6 +2554,17 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
       pendingChatFiles = [];
       renderChatAttachments();
       const thinking = appendChatMessage('assistant', '', true);
+      let chatThinkingDelayTimer = 0;
+      const thinkingContent = thinking.querySelector('.chat-assistant-content');
+      const thinkingPanel = thinkingContent ? nxApproachPanel(message, '', 'loading') : null;
+      if (thinkingPanel) thinkingContent.prepend(thinkingPanel);
+      chatThinkingDelayTimer = window.setTimeout(() => {
+        const status = thinking.querySelector('.chat-thinking');
+        status?.classList.add('is-slow');
+        const statusLabel = status?.querySelector('span');
+        if (statusLabel) statusLabel.textContent = 'Se está demorando…';
+        if (thinkingPanel) nxSyncApproachPanel(thinkingPanel, message, '', 'slow');
+      }, 12000);
       chatInput.value = ''; chatInput.style.height = 'auto';
       chatAbortController = new AbortController();
       const abortSignal = chatAbortController.signal;
@@ -2318,8 +2602,14 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
           })
         });
         const data = await response.json();
-        if (data.usage) updateTokenMeter(data.usage);
-        if (!response.ok) throw new Error(data.error || `El servicio respondió con error ${response.status}.`);
+        if (data.usage) updateTokenMeter(Object.prototype.hasOwnProperty.call(data, 'dailyRequestLimit')
+          ? {...data.usage,dailyRequestLimit:data.dailyRequestLimit,dailyRequests:data.dailyRequests,dailyRequestsRemaining:data.dailyRequestsRemaining,dailyResetAt:data.dailyResetAt}
+          : data.usage);
+        if (!response.ok) {
+          const err=new Error(data.error || `El servicio respondió con error ${response.status}.`);
+          err.nexusData=data;err.status=response.status;throw err;
+        }
+        $('#nxChatLimitBanner').hidden=true;
         const answer = typeof data.answer === 'string' ? data.answer.trim() : '';
         if (!answer) throw new Error('La API devolvió una respuesta vacía. Inténtalo más tarde.');
         const sources = webSearchEnabled && Array.isArray(data.sources)
@@ -2339,18 +2629,24 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
           const savedId = await saveChatEntry('assistant', savedAnswer, model);
           if (savedId) assistantEntry._id = savedId;
         }
+        window.clearTimeout(chatThinkingDelayTimer);
         const content = thinking.querySelector('.chat-assistant-content');
         content.replaceChildren();
+        content.append(nxApproachPanel(message, answer, 'final'));
         const answerNode = document.createElement('div'); answerNode.className = 'chat-message-text'; renderChatAnswer(answerNode, savedAnswer); content.append(answerNode);
         thinking.dataset.hidx = String(chatHistory.length - 1);
         installAssistantMessageActions(thinking);
       } catch (error) {
+        window.clearTimeout(chatThinkingDelayTimer);
+        nxShowChatLimit(error.nexusData,error.status);
+        if (error.nexusData?.dailyLimitReached) loadTokenUsage();
         const content = thinking.querySelector('.chat-assistant-content'); content.replaceChildren();
         const stopped = error?.name === 'AbortError';
         const answerNode = document.createElement('div'); answerNode.className = 'chat-message-text'; answerNode.textContent = stopped ? 'Respuesta detenida.' : (error.message || 'No se pudo conectar con la API gratuita. Prueba otra vez más tarde.'); content.append(answerNode);
         // Si la detuvo el usuario se conserva su mensaje en el contexto (y en el historial guardado).
         if (!stopped) chatHistory.pop();
       } finally {
+        window.clearTimeout(chatThinkingDelayTimer);
         chatAbortController = null;
         chatBusy = false; syncChatButton(); chatInput.focus(); loadUsagePeriod();
       }
@@ -3170,7 +3466,7 @@ themeToggle.addEventListener('click', () => setTheme(document.documentElement.da
         const headers = await authenticatedHeaders();
         const response = await fetch('/api/images/generate', {
           method: 'POST', headers,
-          body: JSON.stringify({prompt: imagePrompt, width: dimensions[0], height: dimensions[1], seed}),
+          body: JSON.stringify({prompt: imagePrompt, width: dimensions[0], height: dimensions[1], seed, modelId: document.querySelector('#nxImageModel')?.value || 'nexus-default'}),
         });
         const data = response.headers.get('Content-Type')?.includes('application/json')
           ? await response.json()
