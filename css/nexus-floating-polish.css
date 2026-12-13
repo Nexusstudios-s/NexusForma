@@ -1,0 +1,234 @@
+/* Nexus Forma — floating panels v2. Separate override loaded LAST.
+   Same compact glass language as the Support widget. */
+
+/* Both dialogs are the outer surface; inner panes must NOT render a second card. */
+dialog#profileDialog,
+dialog#developerApiDialog {
+  box-sizing: border-box !important;
+  position: fixed !important;
+  inset: 74px 20px auto auto !important;
+  margin: 0 !important;
+  width: min(416px, calc(100vw - 24px)) !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 24px) !important;
+  height: auto !important;
+  max-height: min(710px, calc(100dvh - 92px)) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(147, 177, 218, .29) !important;
+  border-radius: 23px !important;
+  background: #101722 !important;
+  color: #eef3fd !important;
+  box-shadow: 0 24px 75px rgba(0, 0, 0, .53), inset 0 1px 0 rgba(255, 255, 255, .075) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+dialog#profileDialog::backdrop,
+dialog#developerApiDialog::backdrop {
+  background: rgba(3, 7, 14, .35) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+dialog#profileDialog::before,
+dialog#developerApiDialog::before,
+dialog#developerApiDialog::after,
+dialog#developerApiDialog .developer-api-panel::before,
+dialog#developerApiDialog .developer-api-panel::after { content: none !important; display: none !important; }
+
+/* The ONLY vertical scroller is the content shell, so the full widget stays in place. */
+dialog#profileDialog #profileForm,
+dialog#developerApiDialog .developer-api-panel {
+  position: relative !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  isolation: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: min(708px, calc(100dvh - 94px)) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 0 22px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: #101722 !important;
+  color: #eef3fd !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 178, 228, .52) rgba(10, 17, 29, .45);
+}
+dialog#profileDialog #profileForm::-webkit-scrollbar,
+dialog#developerApiDialog .developer-api-panel::-webkit-scrollbar { width: 7px; }
+dialog#profileDialog #profileForm::-webkit-scrollbar-track,
+dialog#developerApiDialog .developer-api-panel::-webkit-scrollbar-track { background: rgba(10,17,29,.45); }
+dialog#profileDialog #profileForm::-webkit-scrollbar-thumb,
+dialog#developerApiDialog .developer-api-panel::-webkit-scrollbar-thumb {
+  border: 1px solid rgba(14,20,34,.9);
+  border-radius: 999px;
+  background: linear-gradient(#8da9d5, #667cb0);
+}
+dialog#profileDialog #profileForm::-webkit-scrollbar-thumb:hover,
+dialog#developerApiDialog .developer-api-panel::-webkit-scrollbar-thumb:hover { background: #a1b8df; }
+
+/* Sticky X always in the top right, even after scrolling inside a long panel. */
+dialog#profileDialog #closeProfile,
+dialog#developerApiDialog #closeDeveloperApi {
+  box-sizing: border-box !important;
+  position: sticky !important;
+  z-index: 25 !important;
+  top: 12px !important;
+  right: auto !important;
+  left: auto !important;
+  float: none !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin: 12px 12px -48px auto !important;
+  padding: 0 !important;
+  border: 1px solid rgba(168, 188, 224, .27) !important;
+  border-radius: 11px !important;
+  background: #1c2a42 !important;
+  color: #eef5ff !important;
+  opacity: 1 !important;
+  box-shadow: 0 7px 18px rgba(3, 8, 18, .28) !important;
+  cursor: pointer;
+}
+dialog#profileDialog #closeProfile:hover,
+dialog#developerApiDialog #closeDeveloperApi:hover {
+  background: #2d4365 !important;
+  border-color: rgba(184, 203, 239, .55) !important;
+}
+dialog#profileDialog #closeProfile svg,
+dialog#developerApiDialog #closeDeveloperApi svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Integrated title areas: full-bleed, not a small dark card within a card. */
+dialog#profileDialog .nexus-profile-hero,
+dialog#developerApiDialog .developer-api-hero {
+  box-sizing: border-box !important;
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 22px 58px 21px 20px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(166, 188, 227, .15) !important;
+  border-radius: 0 !important;
+  background: radial-gradient(circle at 96% 5%, rgba(128, 141, 222, .16), transparent 45%), linear-gradient(135deg, #102b48, #13243d 55%, #18213b) !important;
+  box-shadow: none !important;
+  color: #eff5ff !important;
+}
+dialog#profileDialog .nexus-profile-badge,
+dialog#developerApiDialog .profile-kicker { color: #adc6ec !important; }
+dialog#profileDialog .nexus-profile-hero-row { gap: 12px; }
+dialog#profileDialog #profileTitle,
+dialog#developerApiDialog #developerApiTitle {
+  margin: 9px 0 7px !important;
+  font-size: 23px !important;
+  line-height: 1.16 !important;
+  letter-spacing: -.04em !important;
+  color: #f2f6ff !important;
+}
+dialog#profileDialog .profile-intro,
+dialog#developerApiDialog #developerApiDescription {
+  margin: 5px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.58 !important;
+  color: #b7c6dd !important;
+}
+dialog#profileDialog .nexus-profile-status { margin-top: 15px !important; font-size: 10.5px !important; }
+dialog#developerApiDialog .developer-api-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  margin: 1px 0 10px !important;
+}
+dialog#developerApiDialog .developer-api-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border: 1px solid rgba(164, 190, 244, .32) !important;
+  border-radius: 11px !important;
+  background: rgba(255, 255, 255, .09) !important;
+  color: #dbedff !important;
+}
+dialog#developerApiDialog #developerApiState { margin: 3px 0 3px !important; }
+
+/* Body cards and fields stay inside the 416px panel. */
+dialog#profileDialog .profile-photo-row,
+dialog#profileDialog .nx-profile-language,
+dialog#profileDialog .profile-account-summary,
+dialog#profileDialog .profile-label,
+dialog#profileDialog .profile-feedback,
+dialog#profileDialog .nexus-profile-section-eyebrow,
+dialog#developerApiDialog .developer-api-endpoint-row,
+dialog#developerApiDialog .developer-api-models,
+dialog#developerApiDialog .developer-api-locked,
+dialog#developerApiDialog .developer-api-active,
+dialog#developerApiDialog .developer-api-integration,
+dialog#developerApiDialog .developer-api-feedback {
+  box-sizing: border-box !important;
+  max-width: calc(100% - 36px) !important;
+  margin-left: 18px !important;
+  margin-right: 18px !important;
+}
+dialog#profileDialog .profile-name-input,
+dialog#profileDialog .profile-save { box-sizing: border-box !important; max-width: calc(100% - 36px) !important; margin-left: 18px !important; margin-right: 18px !important; }
+dialog#profileDialog .nx-profile-language .profile-name-input { width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; }
+dialog#profileDialog .profile-photo-row { margin-top: 12px !important; }
+dialog#developerApiDialog .developer-api-endpoint-row { margin-top: 18px !important; }
+dialog#developerApiDialog .developer-api-endpoint-row .profile-name-input { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 7px 0 0 !important; }
+dialog#developerApiDialog .developer-api-endpoint-row .profile-label { min-width: 0 !important; margin: 0 !important; max-width: 100% !important; }
+dialog#developerApiDialog .developer-api-copy { flex-shrink: 0; border-radius: 12px !important; }
+dialog#developerApiDialog .developer-api-keys-heading { margin-top: 11px !important; }
+dialog#developerApiDialog .developer-api-models { margin-top: 13px !important; }
+dialog#developerApiDialog :is(.profile-name-input, .developer-api-secret-row input) {
+  box-sizing: border-box;
+  border-color: rgba(141, 159, 199, .26) !important;
+  background: #0c1523 !important;
+  color: #e9eff9 !important;
+}
+dialog#developerApiDialog .developer-api-integration pre { max-height: 195px; overflow: auto; }
+dialog#developerApiDialog .developer-api-integration pre::-webkit-scrollbar { height: 5px; width: 5px; }
+dialog#developerApiDialog .developer-api-integration pre::-webkit-scrollbar-thumb { border-radius: 9px; background: rgba(151, 172, 212, .5); }
+dialog#profileDialog .profile-account-summary { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr) !important; }
+
+/* Contrast on light-theme sites: support, profile and API keep matching navy palettes. */
+html[data-theme='light'] dialog#profileDialog,
+html[data-theme='light'] dialog#developerApiDialog { color-scheme: dark; }
+
+@media(max-width: 620px) {
+  dialog#profileDialog,
+  dialog#developerApiDialog {
+    inset: max(70px, env(safe-area-inset-top)) 12px auto auto !important;
+    width: min(414px, calc(100vw - 24px)) !important;
+    max-height: calc(100dvh - 83px) !important;
+  }
+  dialog#profileDialog #profileForm,
+  dialog#developerApiDialog .developer-api-panel { max-height: calc(100dvh - 85px) !important; }
+  dialog#profileDialog .nexus-profile-hero,
+  dialog#developerApiDialog .developer-api-hero { padding: 20px 54px 20px 18px !important; }
+  dialog#profileDialog .profile-account-summary { grid-template-columns: 1fr !important; }
+  dialog#profileDialog .nx-profile-language { grid-template-columns: 1fr !important; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  dialog#profileDialog,
+  dialog#developerApiDialog { scroll-behavior: auto !important; }
+}

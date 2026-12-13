@@ -1,0 +1,63 @@
+/* Nexus Forma · confirmación de borrado de personajes. Solo este modal. */
+.nx-chars-delete-dialog {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(450px, calc(100vw - 28px));
+  max-height:calc(100dvh - 28px);
+  padding:0;
+  overflow-y:auto;
+  border:1px solid rgba(159,174,207,.25);
+  border-radius:24px;
+  background:#131b2a;
+  color:#edf2ff;
+  box-shadow:0 32px 100px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.07);
+  scrollbar-width:thin;
+  scrollbar-color:rgba(159,174,207,.36) transparent;
+}
+.nx-chars-delete-dialog::backdrop {
+  background:rgba(3,6,13,.66);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+}
+.nx-chars-delete-dialog[open]{animation:nxCharsConfirmIn .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nxCharsConfirmIn{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+.nx-chars-delete-shell{min-width:0;overflow:hidden;border-radius:inherit}
+.nx-chars-delete-head{
+  min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 18px;
+  background:linear-gradient(112deg,#122e52,#1c2544 63%,#252342);
+  border-bottom:1px solid rgba(161,178,212,.15);
+}
+.nx-chars-delete-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.nx-chars-delete-brand-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid rgba(162,186,247,.3);border-radius:12px;background:rgba(175,197,255,.10);color:#dbeaff;font-size:21px}
+.nx-chars-delete-brand>span:last-child{display:grid;gap:3px;min-width:0}
+.nx-chars-delete-brand strong{font:700 17px/1.2 'Bricolage Grotesque','Instrument Sans',sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.nx-chars-delete-brand small{font:700 9px/1.4 'Instrument Sans',sans-serif;letter-spacing:.12em;color:#aabedd}
+.nx-chars-delete-close{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;padding:0;border:1px solid rgba(188,205,238,.18);border-radius:10px;background:rgba(5,12,25,.25);color:#dbe6ff;font-size:23px;line-height:1;cursor:pointer}
+.nx-chars-delete-close:hover{background:rgba(255,255,255,.12)}
+.nx-chars-delete-content{padding:25px 24px 14px}
+.nx-chars-delete-symbol{display:grid;place-items:center;width:56px;height:56px;margin-bottom:19px;border:1px solid rgba(255,137,141,.28);border-radius:18px;background:linear-gradient(145deg,rgba(235,96,110,.20),rgba(192,70,102,.06));color:#ffb5b7}
+.nx-chars-delete-symbol svg{width:26px;height:26px}
+.nx-chars-delete-kicker{display:block;margin-bottom:8px;font:800 10px/1.5 'Instrument Sans',sans-serif;letter-spacing:.13em;color:#ffb9a1}
+.nx-chars-delete-content h2{margin:0 0 10px;font:800 clamp(23px,5vw,27px)/1.17 'Bricolage Grotesque','Instrument Sans',sans-serif;letter-spacing:-.04em;color:#f4f7ff}
+.nx-chars-delete-content>p{margin:0;color:#b2bed4;font:400 13px/1.65 'Instrument Sans',sans-serif}
+.nx-chars-delete-target{display:flex;align-items:center;gap:11px;margin-top:19px;padding:13px;border:1px solid rgba(153,173,212,.18);border-radius:15px;background:rgba(255,255,255,.035)}
+.nx-chars-delete-target-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#6b65b9,#394776);font-size:23px;color:#fff}
+.nx-chars-delete-target>span:nth-child(2){display:grid;gap:2px;min-width:0;flex:1}
+.nx-chars-delete-target small{font:800 9px/1.5 'Instrument Sans',sans-serif;letter-spacing:.09em;color:#8d9cbc}
+.nx-chars-delete-target strong{font:700 14px/1.35 'Instrument Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-chars-delete-target-chip{flex:0 0 auto;padding:5px 8px;border-radius:99px;border:1px solid rgba(151,173,214,.16);font-size:10px;color:#b7c5e2}
+.nx-chars-delete-content .nx-chars-delete-hint{display:flex;gap:9px;align-items:flex-start;margin:15px 0 0;color:#91a4c0;font-size:11px;line-height:1.5}
+.nx-chars-delete-hint>span{font-size:15px;line-height:1}
+.nx-chars-delete-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:17px 24px 23px}
+.nx-chars-delete-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:45px;padding:8px;border-radius:13px;font:750 12px/1.2 'Instrument Sans',sans-serif;cursor:pointer;transition:background .18s,transform .18s,filter .18s}
+.nx-chars-delete-actions button:active{transform:scale(.98)}
+.nx-chars-delete-cancel{border:1px solid rgba(170,190,225,.24);background:rgba(255,255,255,.04);color:#f2f6ff}
+.nx-chars-delete-cancel:hover{background:rgba(255,255,255,.1)}
+.nx-chars-delete-accept{border:1px solid #ffc3bb;background:linear-gradient(145deg,#ffd6d0,#f9a9a1);color:#471c26}
+.nx-chars-delete-accept:hover{filter:brightness(1.04)}
+.nx-chars-delete-accept svg{width:16px;height:16px;flex:none}
+.nx-chars-delete-dialog :focus-visible{outline:2px solid #b4c4ff;outline-offset:3px}
+@media(max-width:520px){.nx-chars-delete-dialog{border-radius:20px}.nx-chars-delete-head{padding:14px}.nx-chars-delete-content{padding:21px 18px 12px}.nx-chars-delete-actions{padding:15px 18px 20px}.nx-chars-delete-target-chip{display:none}}
+@media(prefers-reduced-motion:reduce){.nx-chars-delete-dialog[open]{animation:none}.nx-chars-delete-actions button{transition:none}}

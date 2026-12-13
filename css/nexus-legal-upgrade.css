@@ -1,0 +1,13 @@
+/* Mejora visual de Privacidad y Términos. Texto legal original sin cambios. */
+.legal-wrap{max-width:1220px;margin-inline:auto}
+.legal-topbar{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.legal-hero{isolation:isolate;position:relative;overflow:hidden;padding:clamp(35px,5vw,67px);border-radius:27px;background:radial-gradient(circle at 92% 5%,rgba(172,146,248,.23),transparent 47%),radial-gradient(circle at 5% 100%,rgba(65,172,201,.12),transparent 52%),linear-gradient(110deg,rgba(22,29,46,.95),rgba(27,27,47,.94));border:1px solid rgba(170,174,219,.2);box-shadow:0 18px 60px rgba(4,10,25,.14)}
+.legal-hero::before{content:"✧";position:absolute;right:6%;top:14%;font-size:clamp(95px,15vw,210px);color:rgba(179,162,246,.11);line-height:1;pointer-events:none;transform:rotate(-12deg)}
+.legal-hero h1{letter-spacing:-.055em;max-width:780px}.legal-hero h1 em{background:linear-gradient(100deg,#ceb1fa,#b3d9fd);background-clip:text;color:transparent}
+.legal-hero p{max-width:620px;line-height:1.75}
+.legal-hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.legal-hero-meta span{padding:9px 12px;border:1px solid rgba(169,177,211,.18);border-radius:100px;background:rgba(188,191,238,.06);font-size:11px}
+.legal-body{gap:clamp(17px,3vw,35px)}.legal-aside{border:1px solid rgba(159,177,215,.16);border-radius:18px;align-self:start;padding:18px;background:var(--glass,rgba(122,142,168,.055))}
+.legal-aside a{border-radius:11px;transition:background .15s}.legal-aside a:hover{background:rgba(145,142,219,.10)}
+.legal-document{line-height:1.8}.legal-intro-card{border-radius:18px;padding:19px;border:1px solid rgba(167,153,225,.22);background:linear-gradient(120deg,rgba(149,126,215,.10),rgba(84,151,198,.04))}
+.legal-section{padding:23px 0;border-bottom:1px solid rgba(155,163,194,.12)}.legal-section h2{letter-spacing:-.025em}.legal-section p{max-width:80ch;line-height:1.82}
+@media(max-width:750px){.legal-hero{border-radius:20px;padding:26px 21px}.legal-hero::before{font-size:95px;right:-10px;top:5px}.legal-body{display:block}.legal-aside{margin:0 0 20px}.legal-section{padding:18px 0}}

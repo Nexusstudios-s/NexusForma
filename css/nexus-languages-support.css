@@ -1,0 +1,190 @@
+/* Nexus Forma · Idiomas y soporte compacto. Cargar DESPUÉS de nexus-community.css */
+.nx-header-lang{flex:none}
+.nx-header-lang svg{width:19px;height:19px}
+.nx-language-popover[hidden],.nx-support-widget [hidden]{display:none!important}
+.nx-language-popover{
+  position:absolute;right:76px;top:calc(100% + 10px);z-index:1400;
+  width:min(330px,calc(100vw - 24px));padding:18px;
+  border:1px solid rgba(149,163,184,.22);border-radius:20px;
+  color:var(--text,#f6f8ff);background:var(--surface,#151820);
+  box-shadow:0 20px 65px rgba(0,0,0,.33);
+}
+.nx-language-popover strong{display:block;font-size:14px;font-weight:800}
+.nx-language-popover p{margin:7px 0 15px;font-size:12px;line-height:1.5;color:var(--text-2,#aab2c2)}
+.nx-language-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nx-language-options button{
+  cursor:pointer;text-align:left;border:1px solid rgba(149,163,184,.18);border-radius:12px;
+  padding:12px 11px;font:inherit;font-size:12px;font-weight:700;
+  color:inherit;background:rgba(130,150,180,.06)
+}
+.nx-language-options button:hover,.nx-language-options button:focus-visible,.nx-language-options button.active{
+  outline:none;border-color:var(--accent,#8290ff);background:rgba(113,126,239,.12)
+}
+.nx-profile-language{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+  margin:20px 0 24px;padding:17px;border:1px solid var(--stroke,rgba(160,170,190,.18));border-radius:16px;
+  background:var(--glass,rgba(120,132,150,.055))
+}
+.nx-profile-language>div{min-width:190px;flex:1}
+.nx-profile-language strong{display:block;font-size:14px;margin-bottom:5px;color:var(--text,#f7f8fc)}
+.nx-profile-language small{display:block;font-size:12px;line-height:1.5;color:var(--text-2,#abb2c0)}
+.nx-profile-language select{max-width:190px;min-width:148px;margin:0;cursor:pointer}
+
+/* La ventana original era modal y ocupaba una parte excesiva de la pantalla.
+   El nuevo panel se abre con dialog.show(), sin bloquear el resto de la app. */
+dialog#nxSupportDialog.nx-support-widget{
+  box-sizing:border-box!important;position:fixed!important;
+  inset:var(--nx-support-top,70px) var(--nx-support-right,18px) auto auto!important;
+  width:min(390px,calc(100vw - 24px))!important;
+  height:min(620px,calc(100dvh - 94px))!important;
+  max-height:calc(100dvh - 24px)!important;
+  max-width:none!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;border:1px solid rgba(130,151,178,.26)!important;
+  border-radius:24px!important;background:#121821!important;
+  color:#f0f5ff!important;font-family:'Instrument Sans',system-ui,sans-serif!important;box-shadow:0 25px 78px rgba(0,0,0,.47),0 2px 12px rgba(0,0,0,.16)!important;
+  z-index:20000!important;overscroll-behavior:contain;
+  animation:nxSupportArrive .2s ease-out both;
+}
+@keyframes nxSupportArrive{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+dialog#nxSupportDialog.nx-support-widget::backdrop{background:transparent!important;pointer-events:none!important}
+#nxSupportDialog .nx-support-shell{
+  height:100%!important;min-height:0;display:flex!important;flex-direction:column!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;background:#121821!important;
+}
+#nxSupportDialog .nx-support-head{
+  flex:0 0 auto!important;display:block!important;
+  padding:20px 23px 20px!important;text-align:left!important;
+  background:linear-gradient(155deg,#102a48 0%,#0d253e 65%,#142d3f 100%)!important;
+  color:#f6f9ff!important;border:0!important;border-radius:0!important;
+}
+#nxSupportDialog .nx-support-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#nxSupportDialog .nx-support-brand{display:flex;align-items:center;gap:8px;font:italic 600 22px Georgia,serif;letter-spacing:-.04em}
+#nxSupportDialog .nx-support-brand-mark{width:33px;height:33px;display:grid;place-items:center;
+  font:700 24px Georgia,serif;color:#d8e9ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:11px}
+#nxSupportDialog .nx-support-brand-light{font-weight:400}
+#nxSupportDialog .nx-support-close{
+  position:static!important;display:grid!important;place-items:center;
+  width:32px!important;height:32px!important;min-width:32px!important;
+  padding:0!important;border:0!important;border-radius:11px!important;
+  background:transparent!important;color:#e8f0ff!important;font-size:23px!important;
+  line-height:1!important;cursor:pointer!important;
+}
+#nxSupportDialog .nx-support-close:hover{background:rgba(255,255,255,.12)!important}
+#nxSupportDialog .nx-support-kicker{display:block;margin-top:16px;color:#98bad8;font-size:10px;font-weight:800;letter-spacing:.13em}
+#nxSupportDialog .nx-support-head h2{
+  display:block!important;font:800 25px/1.16 'Instrument Sans',system-ui,sans-serif!important;
+  letter-spacing:-.04em!important;margin:9px 0 12px!important;max-width:300px!important;color:#f8fbff!important;
+}
+#nxSupportDialog .nx-support-head h2 span{display:block}
+#nxSupportDialog .nx-support-online{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#b5d5e3}
+#nxSupportDialog .nx-support-online i{display:block;width:6px;height:6px;border-radius:50%;background:#64dbc0;box-shadow:0 0 0 3px rgba(100,219,192,.12)}
+#nxSupportDialog .nx-support-home{flex:1;min-height:0;padding:15px 16px 12px;overflow:auto;background:#121821}
+#nxSupportDialog .nx-support-recent,#nxSupportDialog .nx-support-ask{
+  display:block!important;box-sizing:border-box!important;width:100%!important;
+  background:#15191f!important;color:#f4f6fc!important;border:1px solid rgba(145,164,183,.2)!important;
+  border-radius:14px!important;text-align:left!important;cursor:pointer!important;
+  box-shadow:none!important;font-family:inherit!important;
+}
+#nxSupportDialog .nx-support-recent{padding:15px 17px!important;margin:0 0 11px!important}
+#nxSupportDialog .nx-support-recent:hover,#nxSupportDialog .nx-support-ask:hover{border-color:rgba(156,181,224,.45)!important;background:#1b222c!important}
+#nxSupportDialog .nx-support-recent-eyebrow{display:block;font-size:12px;font-weight:800;margin-bottom:12px}
+#nxSupportDialog .nx-support-recent-row{display:flex;align-items:center;gap:12px;min-width:0}
+#nxSupportDialog .nx-support-recent-avatar{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#e2e9f8;color:#182435;font-size:22px}
+#nxSupportDialog .nx-support-recent-preview{flex:1;min-width:0;display:block}
+#nxSupportDialog .nx-support-recent-preview strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nxSupportDialog .nx-support-recent-preview small{display:block;color:#a8adba;font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nxSupportDialog .nx-support-recent-arrow{color:#a8b3c6;font-size:26px}
+#nxSupportDialog .nx-support-ask{
+  display:flex!important;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 17px!important;margin:0 0 10px!important;font-size:12.5px!important;font-weight:800!important;
+}
+#nxSupportDialog .nx-support-ask>span:first-child{display:flex;align-items:center;gap:10px}
+#nxSupportDialog .nx-support-ask.secondary{font-weight:600!important}
+#nxSupportDialog .nx-support-action-icon{font-size:19px;color:#b4cce2}
+#nxSupportDialog .nx-support-home-note{padding:12px 4px 2px;display:flex;align-items:flex-start;gap:9px;color:#97a1b3;font-size:11px;line-height:1.55}
+#nxSupportDialog .nx-support-help{flex:1;min-height:0;overflow:auto;padding:18px 17px;background:#121821}
+#nxSupportDialog .nx-support-section-heading strong{display:block;font-size:15px;font-weight:800}
+#nxSupportDialog .nx-support-section-heading small{display:block;font-size:12px;color:#a7b1c2;margin:5px 0 15px}
+#nxSupportDialog .nx-support-help-search{display:flex;gap:9px;align-items:center;border:1px solid rgba(148,163,184,.25);padding:11px 13px;background:#272c34;border-radius:12px}
+#nxSupportDialog .nx-support-help-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font:inherit;font-size:12px}
+#nxSupportDialog .nx-support-help-search input::placeholder{color:#a8acb5}
+#nxSupportDialog .nx-support-faq{margin-top:12px}
+#nxSupportDialog .nx-support-faq details{border-bottom:1px solid rgba(148,163,184,.16);padding:12px 2px}
+#nxSupportDialog .nx-support-faq summary{cursor:pointer;list-style-position:outside;font-size:12px;font-weight:700;line-height:1.5}
+#nxSupportDialog .nx-support-faq p{margin:10px 0 0;color:#adb8c8;font-size:11.5px;line-height:1.65}
+#nxSupportDialog .nx-support-help-links{display:flex;gap:14px;flex-wrap:wrap;padding-top:18px}
+#nxSupportDialog .nx-support-help-links a{color:#a7c6ed;font-size:11px;text-decoration:underline}
+#nxSupportDialog .nx-support-tabs{
+  flex:0 0 65px!important;display:grid!important;grid-template-columns:repeat(3,1fr);
+  align-items:stretch;border-top:1px solid rgba(149,163,183,.18);
+  background:#13171d!important;padding:0 5px 3px!important;
+}
+#nxSupportDialog .nx-support-tabs button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+  color:#a7aab5!important;border:0!important;border-radius:10px!important;background:transparent!important;
+  font:600 11px/1.2 'Instrument Sans',system-ui,sans-serif!important;cursor:pointer!important;
+}
+#nxSupportDialog .nx-support-tabs button span:first-child{font-size:21px;font-weight:500;line-height:1}
+#nxSupportDialog .nx-support-tabs button.active{color:#fff!important}
+#nxSupportDialog .nx-support-tab-badge{position:absolute;top:4px;left:53%;min-width:17px;height:17px;line-height:17px;font-size:10px;color:#101827;background:#fb8a92;border-radius:99px;text-align:center}
+#nxSupportDialog .nx-support-content{display:flex!important;flex:1!important;min-height:0!important;overflow:hidden!important;padding:0!important;background:#121821!important}
+#nxSupportDialog .nx-support-main{display:flex!important;flex:1!important;flex-direction:column!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important}
+#nxSupportDialog .nx-support-conversation-head{flex:0 0 auto;padding:13px 16px!important;line-height:1.45;font-size:11px!important;
+  color:#9eb0c6!important;border-bottom:1px solid rgba(150,165,185,.12)!important}
+#nxSupportDialog .nx-support-messages{flex:1!important;min-height:0!important;overflow-y:auto!important;
+  padding:14px!important;background:#121821!important;scrollbar-width:thin}
+#nxSupportDialog .nx-support-empty{font-size:12px;line-height:1.6;padding:16px 8px;text-align:center;color:#a7b5c8}
+#nxSupportDialog .nx-support-bubble{max-width:90%;padding:10px 12px!important;border-radius:14px!important;font-size:12px!important}
+#nxSupportDialog .nx-support-message-text{overflow-wrap:anywhere;white-space:pre-wrap}
+#nxSupportDialog .nx-support-form{display:block!important;flex:none!important;padding:11px 13px 13px!important;
+  background:#171c25!important;border-top:1px solid rgba(145,165,190,.15)!important}
+#nxSupportDialog .nx-support-form[hidden]{display:none!important}
+#nxSupportDialog .nx-support-form textarea{box-sizing:border-box!important;width:100%!important;min-height:48px!important;max-height:95px!important;
+  margin:0!important;border-radius:11px!important;padding:11px!important;color:#f3f6fb!important;
+  border:1px solid rgba(145,162,182,.25)!important;background:#252a35!important;resize:vertical!important;font:500 12px/1.5 inherit!important}
+#nxSupportDialog .nx-support-form-bottom{display:flex;gap:9px;align-items:center;justify-content:space-between;margin-top:6px}
+#nxSupportDialog #nxSupportStatus{font-size:10px!important;line-height:1.4;color:#97a6b8;flex:1;min-width:0}
+#nxSupportDialog #nxSupportSend{flex:none!important;display:grid!important;place-items:center;padding:0!important;
+  min-width:35px!important;width:35px!important;height:35px!important;border:0!important;border-radius:11px!important;
+  font-size:19px!important;background:#b8d4ff!important;color:#122034!important}
+#nxSupportDialog #nxSupportSend:hover{background:#d6e6ff!important}
+#nxSupportDialog.is-staff .nx-support-content{flex-direction:column!important}
+#nxSupportDialog.is-staff .nx-support-sidebar{flex:0 0 auto!important;max-height:155px!important;width:100%!important;border-right:0!important;
+  border-bottom:1px solid rgba(150,160,190,.2)!important;overflow:auto!important}
+#nxSupportDialog .nx-support-threads{max-height:100px;overflow:auto}
+#nxSupportDialog .nx-support-thread{margin:4px 0!important}
+#nxSupportDialog.is-staff .nx-support-head{padding-bottom:16px!important}
+#nxSupportDialog button:focus-visible,#nxSupportDialog a:focus-visible{outline:2px solid #8bb9ff!important;outline-offset:2px!important}
+@media(max-width:600px){
+  .nx-language-popover{position:fixed;top:66px;right:12px}
+  dialog#nxSupportDialog.nx-support-widget{width:calc(100vw - 20px)!important;right:10px!important;
+    height:min(590px,calc(100dvh - 90px))!important;border-radius:19px!important}
+  #nxSupportDialog .nx-support-head{padding:16px 18px 15px!important}
+  #nxSupportDialog .nx-support-head h2{font-size:22px!important}
+  #nxSupportDialog .nx-support-kicker{margin-top:12px}
+  #nxSupportDialog .nx-support-home{padding:13px}
+}
+@media(max-height:540px){
+  #nxSupportDialog .nx-support-head h2{font-size:19px!important;margin:6px 0!important}
+  #nxSupportDialog .nx-support-head{padding:10px 17px!important}
+  #nxSupportDialog .nx-support-kicker{display:none}
+  #nxSupportDialog .nx-support-tabs{flex-basis:52px!important}
+}
+@media(prefers-reduced-motion:reduce){dialog#nxSupportDialog.nx-support-widget{animation:none}}
+/* hidden prevalece sobre display:flex!important en el widget. */
+#nxSupportDialog [hidden]{display:none!important}
+
+/* Activación voluntaria de traducción remota: el resto sigue siendo local. */
+.nx-language-popover .nx-google-translate-toggle{
+  width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;
+  cursor:pointer;margin-top:14px;padding:11px 9px;border-radius:12px;
+  border:1px solid rgba(149,163,184,.23);color:inherit;
+  background:rgba(130,150,180,.06);
+}
+.nx-google-translate-toggle.active{border-color:var(--accent,#8290ff);background:rgba(113,126,239,.13)}
+.nx-google-translate-toggle .nx-google-toggle-mark{
+  flex:0 0 22px;height:22px;border-radius:7px;border:1px solid currentColor;
+  display:grid;place-items:center;font-size:15px;font-weight:800;
+}
+.nx-google-translate-toggle strong{font-size:12px;line-height:1.4}
+.nx-google-translate-toggle small{font-size:11px;line-height:1.55;display:block;margin-top:3px;color:var(--text-2,#aab2c2)}
+/* Google añade banners y tooltips propios; preferir no desplazamiento inesperado. */
+body{top:0!important}

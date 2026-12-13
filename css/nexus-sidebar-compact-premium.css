@@ -1,0 +1,170 @@
+/* Nexus Forma · sidebar compacto + tarjeta de tokens liquid glass premium. */
+@media (min-width: 780px) {
+  .sidebar { padding-top: 14px; padding-left: 12px; padding-right: 12px; }
+  .sidebar > .brand { padding: 2px 8px 14px; gap: 10px; font-size: 22px; }
+  .sidebar .nav { gap: 2px; }
+  .sidebar .nav button {
+    height: 39px; min-height: 39px; padding: 0 10px; gap: 10px;
+    border-radius: 12px; font-size: 13px;
+  }
+  .sidebar .nav svg { width: 17px; height: 17px; }
+  .sidebar .nav .pro-tag { padding: 3px 7px; font-size: 10px; }
+  .sidebar .nav .nx-nav-coming { font-size: 9px; padding: 2px 5px; }
+}
+@media (max-width: 779px) {
+  .sidebar > .brand { padding-bottom: 14px; }
+  .sidebar .nav { gap: 2px; }
+  .sidebar .nav button { height: 43px; min-height: 43px; }
+}
+
+@media(min-width:1101px){.shell.sidebar-collapsed .nav .nx-nav-coming{display:none}}
+
+
+/* ================================================================
+   USO Y TOKENS · vidrio premium compacto
+   Estos estilos afectan únicamente a la tarjeta .sidebar .usage.
+   ================================================================ */
+.sidebar .usage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: 13px 13px 12px;
+  border: 1px solid rgba(210, 221, 244, .20);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 130% 120% at 0% -40%, rgba(212, 229, 255, .17), transparent 67%),
+    linear-gradient(140deg, rgba(250, 251, 255, .12) 0%, rgba(132, 158, 194, .075) 45%, rgba(12, 21, 37, .14) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 -1px 0 rgba(255, 255, 255, .045),
+    0 12px 28px rgba(0, 0, 0, .13);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.sidebar .usage::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: 42%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), transparent);
+  z-index: -1;
+}
+.sidebar .usage:hover {
+  border-color: rgba(219, 230, 250, .32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .24),
+    0 14px 32px rgba(0, 0, 0, .18);
+}
+.sidebar .usage .usage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.sidebar .usage .usage-head #sidebarPlanLabel {
+  flex: 0 1 auto;
+  max-width: 54%;
+  min-width: 0;
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 9px;
+  border: 1px solid rgba(238, 209, 155, .36);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(246, 213, 158, .17), rgba(255, 246, 210, .045));
+  color: #f7dfa9;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+.sidebar .usage .usage-head #sidebarPlanLabel.is-free {
+  color: #d5e0ee;
+  border-color: rgba(197, 215, 243, .24);
+  background: rgba(225, 238, 255, .09);
+}
+.sidebar .usage .usage-head #sidebarPlanLabel.is-pro,
+.sidebar .usage .usage-head #sidebarPlanLabel.is-alquiler {
+  color: #ffd6b6;
+  border-color: rgba(255, 166, 117, .35);
+  background: rgba(255, 157, 102, .11);
+}
+.sidebar .usage .usage-head #sidebarPlanLabel.is-estudio {
+  color: #b8f3e8;
+  border-color: rgba(126, 230, 209, .33);
+  background: rgba(98, 204, 188, .11);
+}
+.sidebar .usage .usage-head #usageCount {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 54%;
+  overflow: hidden;
+  color: rgba(242, 247, 255, .92);
+  font-family: 'DM Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 9.25px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar .usage .usage-track {
+  height: 6px;
+  margin: 11px 0 9px;
+  padding: 1px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .11);
+  border-radius: 999px;
+  background: rgba(4, 9, 17, .38);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25);
+}
+.sidebar .usage .usage-track > i {
+  display: block;
+  height: 100%;
+  min-height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8edbff 0%, #b7adff 46%, #f3c49d 100%);
+  box-shadow: 0 0 10px rgba(160, 183, 255, .40);
+  transition: width .5s ease;
+}
+.sidebar .usage #usageCaption {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: rgba(215, 224, 240, .70);
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+/* La tarjeta también funciona con el tema claro. */
+html[data-theme="light"] .sidebar .usage {
+  border-color: rgba(60, 77, 115, .18);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .81), rgba(210, 222, 241, .52));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .87), 0 12px 28px rgba(44, 61, 93, .10);
+}
+html[data-theme="light"] .sidebar .usage #usageCount { color: #27354b; }
+html[data-theme="light"] .sidebar .usage #usageCaption { color: #5c6a7d; }
+html[data-theme="light"] .sidebar .usage .usage-track { background: rgba(57, 77, 108, .13); border-color: rgba(66, 81, 109, .09); }
+html[data-theme="light"] .sidebar .usage #sidebarPlanLabel:not(.is-free):not(.is-pro):not(.is-estudio):not(.is-alquiler) {
+  color: #76521d;
+  background: rgba(222, 181, 103, .15);
+  border-color: rgba(166, 120, 56, .30);
+}
+html[data-theme="light"] .sidebar .usage #sidebarPlanLabel.is-free { color: #41546e; }
+html[data-theme="light"] .sidebar .usage #sidebarPlanLabel.is-pro,
+html[data-theme="light"] .sidebar .usage #sidebarPlanLabel.is-alquiler { color: #984b26; }
+html[data-theme="light"] .sidebar .usage #sidebarPlanLabel.is-estudio { color: #0f7068; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .usage, .sidebar .usage .usage-track > i { transition: none; }
+}

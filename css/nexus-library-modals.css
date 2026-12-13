@@ -1,0 +1,60 @@
+/* Nexus Forma – Modales de Biblioteca. Afecta únicamente a .nx-lib-modal. */
+.nx-lib-modal{
+  width:min(880px,calc(100vw - 32px));max-width:none;max-height:min(88dvh,940px);
+  margin:auto;padding:0;border:1px solid rgba(190,204,232,.30);
+  border-radius:26px;background:rgba(22,26,36,.87);color:#f7f8fc;
+  -webkit-backdrop-filter:blur(32px) saturate(1.35);
+  backdrop-filter:blur(32px) saturate(1.35);
+  box-shadow:0 36px 120px rgba(0,0,0,.57),inset 0 1px 0 rgba(255,255,255,.10);
+  overflow:hidden;
+}
+.nx-lib-modal::backdrop{background:rgba(0,4,12,.76);backdrop-filter:blur(10px)}
+.nx-lib-modal-shell{min-width:0;max-height:min(88dvh,940px);display:flex;flex-direction:column;overflow:hidden}
+.nx-lib-modal-head{display:flex;align-items:start;justify-content:space-between;gap:20px;padding:22px 24px 18px;
+  background:linear-gradient(115deg,rgba(167,183,220,.13),rgba(244,194,166,.055),rgba(255,255,255,.015));
+  border-bottom:1px solid rgba(194,205,230,.16)}
+.nx-lib-modal-eyebrow{display:block;margin-bottom:7px;color:#d6b8f9;font-size:10px;font-weight:800;letter-spacing:.17em}
+.nx-lib-modal-head h2{margin:0;color:#f7f8fc;font-size:clamp(17px,2.4vw,23px);font-weight:750;letter-spacing:-.035em;line-height:1.25;overflow-wrap:anywhere}
+.nx-lib-modal-x{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;
+  border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.07);color:#f7f8fc;font-size:26px;line-height:1;cursor:pointer}
+.nx-lib-modal-x:hover{background:rgba(255,255,255,.16)}
+.nx-lib-preview-stage{min-height:140px;max-height:calc(88dvh - 183px);padding:16px;display:flex;justify-content:center;align-items:center;
+  overflow:auto;background:radial-gradient(ellipse at 50% 5%,rgba(139,177,233,.08),transparent 55%),rgba(4,7,13,.18)}
+.nx-lib-preview-stage img,.nx-lib-preview-stage video{display:block;max-width:100%;max-height:calc(88dvh - 219px);object-fit:contain;border-radius:13px}
+.nx-lib-preview-stage iframe{display:block;width:min(100%,780px);aspect-ratio:16/9;border:0;border-radius:14px}
+.nx-lib-preview-stage:has(iframe){flex-direction:column;gap:10px}
+.nx-lib-preview-stage .nx-personal-external-link{padding:9px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#e7edff}
+.nx-lib-modal-footer{padding:14px 22px;display:flex;gap:15px;align-items:center;justify-content:space-between;
+  border-top:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035)}
+.nx-lib-modal-caption{margin:0;color:rgba(234,240,252,.7);font-size:12px}
+.nx-lib-secondary,.nx-lib-danger{border-radius:12px;padding:11px 17px;min-height:42px;cursor:pointer;font-weight:700;font-size:13px}
+.nx-lib-secondary{border:1px solid rgba(255,255,255,.21);background:rgba(255,255,255,.09);color:#f6f7fd}
+.nx-lib-secondary:hover{background:rgba(255,255,255,.16)}
+.nx-lib-delete-modal{width:min(490px,calc(100vw - 28px))}
+.nx-lib-delete-content{padding:20px 25px 22px;display:grid;gap:13px}
+.nx-lib-delete-symbol{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;
+  font-size:29px;color:#ffb8b0;border:1px solid rgba(255,150,155,.3);background:rgba(255,100,117,.1)}
+.nx-lib-delete-question{font-size:15px;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.nx-lib-delete-note{color:rgba(227,232,247,.62);font-size:12px;line-height:1.55}
+.nx-lib-delete-actions{display:flex;gap:10px;justify-content:flex-end;padding:16px 25px 23px;
+  border-top:1px solid rgba(255,255,255,.11)}
+.nx-lib-danger{background:linear-gradient(140deg,#ffe7e1,#eeb9b2);color:#361e1d;border:1px solid rgba(255,255,255,.5)}
+.nx-lib-danger:hover{filter:brightness(1.06)}
+html[data-theme="light"] .nx-lib-modal{background:rgba(245,247,252,.93);color:#151b29;border-color:rgba(40,50,80,.22)}
+html[data-theme="light"] .nx-lib-modal-head h2,html[data-theme="light"] .nx-lib-modal-x,html[data-theme="light"] .nx-lib-secondary{color:#151b29}
+html[data-theme="light"] .nx-lib-modal-x,html[data-theme="light"] .nx-lib-secondary{background:rgba(40,55,85,.07);border-color:rgba(40,55,85,.2)}
+html[data-theme="light"] .nx-lib-delete-note,html[data-theme="light"] .nx-lib-modal-caption{color:#46516a}
+.generated-image-card,.nx-personal-file-card{cursor:zoom-in}
+.nx-personal-file-controls,.generated-image-actions{cursor:default}
+@media(max-width:540px){
+  .nx-lib-modal{width:calc(100vw - 16px);max-height:95dvh;border-radius:19px}
+  .nx-lib-modal-shell{max-height:95dvh}
+  .nx-lib-modal-head{padding:16px}
+  .nx-lib-preview-stage{max-height:calc(95dvh - 160px);padding:8px}
+  .nx-lib-preview-stage img,.nx-lib-preview-stage video{max-height:calc(95dvh - 195px)}
+  .nx-lib-modal-footer{padding:12px 15px}
+  .nx-lib-modal-caption{display:none}
+  .nx-lib-delete-actions{padding:12px;justify-content:stretch}
+  .nx-lib-delete-actions button{flex:1;min-width:0;padding:9px}
+}
+@media(prefers-reduced-motion:reduce){.nx-lib-modal *{animation:none!important;transition:none!important}}
